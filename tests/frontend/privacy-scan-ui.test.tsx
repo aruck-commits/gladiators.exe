@@ -337,6 +337,8 @@ describe("Privacy Scan — copy and download controls", () => {
   }
 
   it("copies the redacted text to the clipboard with success feedback", async () => {
+    const user = userEvent.setup();
+    // Define the clipboard AFTER userEvent.setup(), which installs its own stub.
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", {
       value: { writeText },
@@ -344,7 +346,6 @@ describe("Privacy Scan — copy and download controls", () => {
       writable: true,
     });
 
-    const user = userEvent.setup();
     await reachOutput(user);
     await user.click(screen.getByRole("button", { name: "Copy redacted text" }));
 
@@ -356,6 +357,8 @@ describe("Privacy Scan — copy and download controls", () => {
   });
 
   it("shows a safe error when the clipboard is unavailable", async () => {
+    const user = userEvent.setup();
+    // Define the clipboard AFTER userEvent.setup(), which installs its own stub.
     const writeText = vi.fn().mockRejectedValue(new Error("denied by browser"));
     Object.defineProperty(navigator, "clipboard", {
       value: { writeText },
@@ -363,7 +366,6 @@ describe("Privacy Scan — copy and download controls", () => {
       writable: true,
     });
 
-    const user = userEvent.setup();
     await reachOutput(user);
     await user.click(screen.getByRole("button", { name: "Copy redacted text" }));
 
