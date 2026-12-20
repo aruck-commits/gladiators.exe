@@ -1,69 +1,131 @@
-import Image from "next/image";
+import Link from "next/link";
+import { ArrowRight, ScanSearch, ShieldCheck } from "lucide-react";
+import { InlineNotice } from "@/components/ui/InlineNotice";
 
-export default function Home() {
+const steps = [
+  {
+    title: "Paste your text",
+    body: "Drop document text into the Privacy Scan workspace. It never leaves this browser tab.",
+  },
+  {
+    title: "Review highlighted findings",
+    body: "The local engine flags email addresses and phone numbers with exact positions and counts.",
+  },
+  {
+    title: "Choose what to hide",
+    body: "Select individual findings, redact them into [REDACTED], then copy or download the result.",
+  },
+];
+
+const p0Included = [
+  "Email and phone detection",
+  "Per-occurrence selection",
+  "[REDACTED] replacement",
+  "Copy and .txt download",
+];
+
+const p0Planned = [
+  "Document library and folders",
+  "OCR and digitization",
+  "Encrypted vault",
+  "Sharing and collaboration",
+];
+
+export default function OverviewPage() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+    <div className="mx-auto max-w-5xl">
+      <section className="border-b border-line pb-6">
+        <p className="text-sm font-medium text-primary">DPRIV workspace</p>
+        <h1 className="mt-1 text-[24px] font-semibold leading-8 text-ink">
+          Your documents, your privacy
+        </h1>
+        <p className="mt-2 max-w-2xl text-[15px] leading-6 text-ink-secondary">
+          DPRIV prepares documents for safe sharing. In this first release you
+          can scan pasted text for email addresses and phone numbers, decide
+          which findings to hide, and export redacted text — processed entirely
+          on your device.
+        </p>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <Link
+            href="/privacy-scan"
+            className="inline-flex items-center justify-center gap-2 rounded-md border border-transparent bg-primary px-4 py-2.5 text-sm font-semibold text-[#12171c] transition-colors hover:bg-primary-hover"
           >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+            <ScanSearch className="size-4" aria-hidden="true" />
+            New privacy scan
+            <ArrowRight className="size-4" aria-hidden="true" />
+          </Link>
+          <span className="inline-flex items-center gap-1.5 text-xs text-ink-muted">
+            <ShieldCheck className="size-3.5 text-success" aria-hidden="true" />
+            Runs locally — no server receives your text
+          </span>
         </div>
-      </main>
+      </section>
+
+      <section className="py-6" aria-labelledby="how-it-works">
+        <h2 id="how-it-works" className="text-[17px] font-semibold text-ink">
+          How the P0 privacy scan works
+        </h2>
+        <ol className="mt-3 grid gap-3 md:grid-cols-3">
+          {steps.map((step, index) => (
+            <li
+              key={step.title}
+              className="rounded-md border border-line bg-panel p-4"
+            >
+              <span className="flex size-6 items-center justify-center rounded-full border border-line bg-panel-raised text-xs font-semibold text-ink-secondary">
+                {index + 1}
+              </span>
+              <h3 className="mt-2 text-sm font-semibold text-ink">
+                {step.title}
+              </h3>
+              <p className="mt-1 text-[13px] leading-5 text-ink-secondary">
+                {step.body}
+              </p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section className="grid gap-4 md:grid-cols-2" aria-label="P0 scope">
+        <div className="rounded-md border border-line bg-panel p-4">
+          <h2 className="text-sm font-semibold text-ink">Available now (P0)</h2>
+          <ul className="mt-2 space-y-1.5 text-[13px] text-ink-secondary">
+            {p0Included.map((item) => (
+              <li key={item} className="flex items-center gap-2">
+                <span
+                  aria-hidden="true"
+                  className="size-1.5 rounded-full bg-success"
+                />
+                {item}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="rounded-md border border-line bg-panel p-4">
+          <h2 className="text-sm font-semibold text-ink">
+            Planned later — not in P0
+          </h2>
+          <ul className="mt-2 space-y-1.5 text-[13px] text-ink-muted">
+            {p0Planned.map((item) => (
+              <li key={item} className="flex items-center gap-2">
+                <span
+                  aria-hidden="true"
+                  className="size-1.5 rounded-full bg-ink-muted"
+                />
+                {item}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <div className="mt-6">
+        <InlineNotice tone="warning">
+          Detection is <strong className="font-semibold text-ink">not
+          exhaustive</strong>. The scan covers email addresses and phone numbers
+          only, and it can miss or misclassify text. Always review the findings
+          and the final output yourself before sharing anything.
+        </InlineNotice>
+      </div>
     </div>
   );
 }
