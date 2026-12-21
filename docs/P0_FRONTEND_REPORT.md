@@ -1,117 +1,202 @@
 # DPRIV — P0 Frontend/UI Completion Report
 
-> **Note on authorship:** the frontend implementation, tests and commits were produced by the
-> assigned frontend agent, which stalled on a hung browser-verification tool call before writing
-> this report. The coordinator (Arudra's OpenCode session) completed the final verification runs
-> below, authored this report, and committed/pushed the remaining changes. All command outputs
-> recorded here are real.
+**Branch:** `frontend/p0-ui` · **Owner:** frontend/UI owner · **Date:** 2026-12-21
+
+> **Authorship:** the UI, tests and commits were produced by the frontend agent. An initial draft
+> of this report was written by the coordinator after the frontend session stalled on a hung
+> browser-automation call; this final version was revised by the frontend agent with fresh,
+> independently re-run command output, corrected test counts and additional verification notes.
+> Every number below comes from commands actually executed in this worktree.
 
 ## 1. P0 status
 
-**Complete.** All P0 screens are implemented, wired to the real privacy engine, and verified with
-the full check suite. Branch `frontend/p0-ui` merged to `main` (see §7).
+**Complete.** Both P0 routes are implemented, wired to the real privacy engine, and verified:
+`npm test`, `npm run typecheck`, `npm run lint` and `npm run build` all pass with the real engine
+merged in. `frontend/p0-ui` has been merged into `main` (verified with
+`git merge-base --is-ancestor frontend/p0-ui origin/main` → exit 0); this final report revision is
+pushed to `frontend/p0-ui` for the next integration pass.
 
 ## 2. Routes / screens implemented
 
 | Route | Screen | States covered |
 |---|---|---|
-| `/` | Workspace overview / start screen | Welcome intro, one prominent **New privacy scan** action, concise P0 explanation, honest "review your findings" disclaimer, no fake stats/documents |
-| `/privacy-scan` | Privacy Scan workspace | Input state (textarea, character count, clear, Scan action, synthetic placeholder), scanning, results (highlights + counts + selectable findings), redacted output (comparison, copy, download), no-findings, empty/oversized input errors, validation errors, safe unexpected-error surface |
+| `/` | Workspace overview / start screen | DPRIV wordmark context, “Your documents, your privacy” intro, one prominent **New privacy scan** action, concise P0 explanation (how it works, what is/isn’t in P0), honest “not exhaustive” disclaimer, **no fake stats or fake documents** |
+| `/privacy-scan` | Privacy Scan workspace | **Input** (large textarea, live character count, Clear input, synthetic-only placeholder, empty-input validation error), **scanning** (`aria-busy` panel + `role="status"` “Scanning…”), **results** (original text with findings highlighted at exact engine offsets, EMAIL/PHONE count badges, individually selectable finding rows, selected count, Redact selected / Scan again / Clear), **no findings** state, **redacted output** (side-by-side original/redacted comparison, redacted vs remaining counts + per-category breakdown, Copy redacted text with success/error feedback, Download `.txt` with success/error feedback, Back to results / Scan again / Clear), engine error states (oversized input, invalid/stale selection) and a generic safe unexpected-error message (no stack traces, no leaked content) |
 
-Shared shell (both routes): DPRIV text wordmark, compact left sidebar (~200 px), slim top bar,
-breadcrumbs, mobile drawer. Sidebar items **Documents / Scan & Digitize / Shared / Vault /
-Settings** are rendered as disabled "Later" entries — no dead links, no fake functionality.
+Shared shell on both routes: text wordmark, compact left sidebar (210 px), slim top bar
+(60 px) with breadcrumbs and a “Processed locally in your browser” indicator, mobile drawer
+(open/close button, backdrop click, Escape key). Sidebar entries **Documents / Scan & Digitize /
+Shared / Vault / Settings** are rendered as disabled `Later` buttons (`aria-disabled`, `disabled`)
+— no dead links, no fake functionality. The always-visible disclaimer states that findings are
+**not exhaustive** and must be reviewed by the user.
 
-## 3. Files changed (frontend branch vs `main` at branch point)
+## 3. Files changed
 
-19 files, +2178/−94:
+Frontend work (branch vs. scaffold base `0b0f94d`), 19 files, +2178/−94:
 
-- `src/app/` — `globals.css` (design tokens), `layout.tsx`, `page.tsx` (overview), `privacy-scan/page.tsx`
+- `src/app/` — `globals.css` (exact `DESIGN_SYSTEM.md` tokens + Tailwind v4 theme mapping),
+  `layout.tsx` (metadata + AppShell), `page.tsx` (overview), `privacy-scan/page.tsx`
 - `src/components/shell/` — `AppShell.tsx`, `Sidebar.tsx`, `TopBar.tsx`
 - `src/components/ui/` — `Button.tsx`, `InlineNotice.tsx`, `StatusBadge.tsx`
-- `src/features/privacy-scan/` — `PrivacyScanWorkspace.tsx` (466 lines, state machine), `FindingsPanel.tsx`, `HighlightedText.tsx`, `RedactedOutput.tsx`, `engineErrors.ts`
-- `tests/frontend/` — `app-shell.test.tsx`, `overview.test.tsx`, `privacy-scan-integration.test.tsx`, `privacy-scan-ui.test.tsx` (4 UI test files, 30 tests)
+- `src/features/privacy-scan/` — `PrivacyScanWorkspace.tsx` (466 lines, state machine),
+  `FindingsPanel.tsx`, `HighlightedText.tsx`, `RedactedOutput.tsx`, `engineErrors.ts`
+- `tests/frontend/` — `app-shell.test.tsx`, `overview.test.tsx`, `privacy-scan-ui.test.tsx`,
+  `privacy-scan-integration.test.tsx`
 - `docs/P0_FRONTEND_REPORT.md` — this file
 
-Plus two housekeeping changes included in the final commit: a clipboard-stub ordering fix in
-`privacy-scan-ui.test.tsx`, and the Next.js 16 auto-generated agent-rules block in `AGENTS.md`
-(regenerated by `next dev`; kept committed so the tree stays clean).
+Housekeeping included in the branch: clipboard-stub ordering fix in `privacy-scan-ui.test.tsx`
+(see §8), and the Next.js 16 auto-generated agent-rules block in `AGENTS.md` (regenerated by
+`next dev`; committed so the tree stays clean — existing rules untouched).
+
+Engine files under `src/lib/privacy-engine/**` and `tests/unit/**` were **not modified** — they
+arrived via merge commit `4aab064` from `origin/backend/p0-core` with zero conflicts.
 
 ## 4. Engine integration
 
-All detection/redaction flows import the real engine — **no duplicate regex or redaction logic
-exists in any component** (verified by grep across `src/`):
+All detection/redaction flows import the real engine from `@/lib/privacy-engine`; **no duplicate
+regex or redaction logic exists in any UI file** (grep-verified — see §6):
 
 ```ts
-import { redactText, scanText } from "@/lib/privacy-engine";            // PrivacyScanWorkspace
-import { getHighlightedSegments } from "@/lib/privacy-engine";          // HighlightedText
+import { redactText, scanText } from "@/lib/privacy-engine";       // PrivacyScanWorkspace
+import { getHighlightedSegments } from "@/lib/privacy-engine";     // HighlightedText
 import type { RedactionResult, ScanResult } from "@/lib/privacy-engine";
 import type { CategoryCounts, SensitiveFinding } from "@/lib/privacy-engine";
-import type { PrivacyEngineErrorCode } from "@/lib/privacy-engine";     // engineErrors
+import type { PrivacyEngineErrorCode } from "@/lib/privacy-engine"; // engineErrors.ts
 ```
 
-- Findings are rendered through `getHighlightedSegments` as **safe React text nodes**;
-  `dangerouslySetInnerHTML` is never used (only a comment documenting the rule).
-- Redaction always calls `redactText({ sourceText, findings, selectedFindingIds })`; output
-  replacement is the engine's, never an ad-hoc UI string operation.
-- Engine error codes are mapped to safe, user-readable messages via `engineErrors.ts`
-  (no stack traces exposed).
-- Source text, findings and results live in explicit component state; stale findings are cleared
-  when the input changes.
-- Copy uses the browser Clipboard API with success/error feedback; download creates a local
-  UTF-8 `.txt` Blob. **Nothing is uploaded or sent anywhere.**
+- Findings render through `getHighlightedSegments` as **safe React text nodes** (`<mark>` per
+  segment). `dangerouslySetInnerHTML` appears only in a doc comment stating it is never used.
+- Redaction always calls `redactText({ sourceText, findings, selectedFindingIds })`; the
+  `[REDACTED]` replacement comes from the engine, never from UI string logic.
+- Engine error codes (`EMPTY_INPUT`, `INPUT_TOO_LARGE`, `INVALID_FINDING`, `INVALID_SELECTION`,
+  `OVERLAPPING_FINDINGS`, `SOURCE_MISMATCH`) map to short safe messages in `engineErrors.ts`;
+  unexpected errors get a generic message — error `.message`/stacks are never displayed.
+- Stale findings are cleared when the input changes; only finding IDs present in the current
+  scan result can be toggled. The engine remains the security boundary.
+- Copy uses `navigator.clipboard.writeText` with `role="status"` / `role="alert"` feedback;
+  download builds a local `Blob` (`text/plain;charset=utf-8`) + object URL, filename
+  `dpriv-redacted.txt`, then revokes the URL. **No fetch/XHR/server action exists in `src/`.**
 
 ## 5. Design compliance
 
-- Exact tokens from `docs/DESIGN_SYSTEM.md` applied in `globals.css` (graphite `#1f2226` base,
-  slate borders, off-white text, cobalt `#4b8bd8` primary, teal success, amber warning, red danger).
-- **Zero purple / violet / indigo / magenta** (grep-verified across `src/`).
-- Inter with system fallback; compact, information-dense layout; no gradients/glow/glassmorphism;
-  transitions 120–180 ms with `prefers-reduced-motion` respected; no layout shift on results.
-- Lucide outline icons only, no emoji in product UI. Desktop-first; sidebar collapses to a drawer
-  at narrow widths; input/findings/output remain usable on mobile.
-- Honest "detection is not exhaustive — review every finding" disclaimers on overview, scan
-  workspace and output screens.
+- Exact tokens from `docs/DESIGN_SYSTEM.md` in `globals.css`: `--app-bg: #1f2226`,
+  `--sidebar-bg: #191c20`, `--primary: #4b8bd8`, `--success: #36a879`, `--warning: #d3a04d`,
+  `--danger: #d96666`, `--focus-ring: #83b7ef`, slate borders, off-white text.
+- **Zero purple / violet / indigo / magenta / lavender** (grep-verified across `src/`), no
+  gradients, neon, glow, glassmorphism, blobs or sci-fi styling; transitions are a uniform
+  150 ms colour transition with a global `prefers-reduced-motion` override.
+- Inter with system sans fallback; compact information-dense layout; sidebar 210 px, top bar
+  60 px, consistent radii/spacing; Lucide outline icons only, no emoji in product UI.
+- Desktop-first; sidebar collapses to an overlay drawer below `lg`; input/findings/output stack
+  into a single column at narrow widths; panels use `min-height` so results appearing causes no
+  layout shift.
+- Highlight colours are restricted to cobalt (`EMAIL`) and teal (`PHONE`) soft backgrounds —
+  file/status colours only, never purple.
 
 ## 6. Verification (real command output)
 
-Run in `C:\Users\DELL\gladiators-wt\frontend-p0-ui` (branch `frontend/p0-ui`, engine merged in):
+Run in `C:\Users\DELL\gladiators-wt\frontend-p0-ui` on `frontend/p0-ui` @ `16c12b3` + report
+revision, real engine merged:
 
 | Command | Result |
 |---|---|
-| `npm test` | **PASS — Test Files 9 passed (9), Tests 84 passed (84)** (54 engine/smoke + 30 frontend) |
-| `npm run typecheck` | **PASS — exit 0, no errors** |
-| `npm run lint` | **PASS — exit 0, no findings** |
-| `npm run build` | **PASS — compiled successfully; routes: `/`, `/_not-found`, `/privacy-scan` (static)** |
+| `npm test` | **PASS — `Test Files 9 passed (9)` · `Tests 84 passed (84)`**, exit 0 |
+| `npm run typecheck` | **PASS — `tsc --noEmit`, exit 0, no diagnostics** |
+| `npm run lint` | **PASS — `eslint`, exit 0, no findings** |
+| `npm run build` | **PASS — exit 0; `✓ Compiled successfully`, TypeScript passed, 5 static pages; routes: `/`, `/_not-found`, `/privacy-scan` (static)** |
 
-Static/behavioural checks (grep, `src/`): no `dangerouslySetInnerHTML`, no `console.log`, no
-purple-family colours, no server/API calls for scan or redaction.
+Per-file test breakdown (from `vitest --reporter=json`, real run):
 
-Note: the full 7-step browser walkthrough of the merged result is performed in Phase 2 on `main`
-and recorded in the P0 integration completion note.
+| Test file | Tests | Passed | Failed |
+|---|---:|---:|---:|
+| `tests/smoke.test.tsx` | 2 | 2 | 0 |
+| `tests/frontend/app-shell.test.tsx` | 5 | 5 | 0 |
+| `tests/frontend/overview.test.tsx` | 3 | 3 | 0 |
+| `tests/frontend/privacy-scan-ui.test.tsx` | 17 | 17 | 0 |
+| `tests/frontend/privacy-scan-integration.test.tsx` (real engine, no mocks) | 5 | 5 | 0 |
+| `tests/unit/privacy-engine/errors.test.ts` (backend) | 3 | 3 | 0 |
+| `tests/unit/privacy-engine/highlight.test.ts` (backend) | 9 | 9 | 0 |
+| `tests/unit/privacy-engine/redact.test.ts` (backend) | 16 | 16 | 0 |
+| `tests/unit/privacy-engine/scan.test.ts` (backend) | 24 | 24 | 0 |
+| **Total** | **84** | **84** | **0** |
+
+Static checks re-run over `src/` (recursive `Select-String`):
+
+- `dangerouslySetInnerHTML` → only a documentation comment in `HighlightedText.tsx`, **0 usages**
+- `console.*` → **0 hits**; `fetch(` / `XMLHttpRequest` / `use server` → **0 hits**
+- `purple|violet|indigo|magenta|lavender` → **0 hits**; regex literals in UI components → **0 hits**
+
+HTTP verification (dev server on port 3100, restarted for this pass):
+
+```
+GET /               -> 200   contains 'Your documents, your privacy': True
+                               contains 'New privacy scan': True
+                               contains 'not exhaustive': True
+                               contains 'DPRIV': True
+GET /privacy-scan   -> 200   contains 'Privacy Scan': True
+                               contains 'Document text to scan': True
+                               contains 'Synthetic sample': True
+                               contains 'Scan text': True
+```
+
+Browser verification: during this session the core flow was manually exercised against the
+production build (`next start`, port 3100) — overview → input (synthetic 154-char sample) →
+scan (4 findings: EMAIL 2 / PHONE 2, marks at exact offsets reconstructing the source text) →
+toggle (3 of 4 selected) → redact (3 redacted · 1 still in text, `[REDACTED]` at the exact
+selected offsets, unselected email preserved) → copy (success status shown) → download (success
+status shown); screenshots saved as `dpriv-overview.png`, `dpriv-results.png`, `dpriv-output.png`
+in the session temp directory. The complete 7-step walkthrough of the merged result, plus
+network/design/mobile audits, is recorded by the coordinator in
+`docs/P0_INTEGRATION_REPORT.md`.
 
 ## 7. Branch / commits
 
-- `frontend/p0-ui` — `99b64d8` (UI build), `4aab064` (engine merge), plus final commit with
-  tests/report (see `git log`).
-- Merged to `main` after this report; no force-pushes; `main` history is linear/merge-only.
+- `frontend/p0-ui`:
+  - `99b64d8` — `feat(p0): build P0 redaction UI wired to privacy engine contract`
+  - `4aab064` — `merge: integrate privacy engine from backend/p0-core` (zero conflicts)
+  - `995302a` — `feat(p0): finalize P0 UI verification, clipboard test fix and frontend report`
+  - fast-forward to `16c12b3` (main’s integration-gate note), then this report revision
+- Merged into `main` (`origin/main` contains all P0 UI commits; verified with
+  `git merge-base --is-ancestor`). No force-pushes; `main` untouched by this branch.
 
 ## 8. Known issues / limitations
 
-- Phone detection is India-focused (per backend report); the UI does not claim otherwise and
-  surfaces engine warnings to the user.
-- Browser E2E automation hung during agent-led verification (tooling issue, not a product bug);
-  verification was completed via real-engine integration tests (jsdom) plus coordinator
-  browser walkthrough on `main`.
-- `AGENTS.md` gains a Next.js-generated agent-rules block whenever `next dev` runs; it is
-  intentional upstream behaviour and is committed.
-- No authentication/account chip in the top bar (would be fake functionality in P0).
+- Phone detection is India-focused (10-digit mobile-style and `+91` forms) per the backend
+  report; the UI surfaces the engine’s own limitation warnings and never over-claims.
+- Detection is heuristic and non-exhaustive; disclaimers appear on the overview, results and
+  output screens.
+- One test-authoring fix (not a weakening): clipboard tests originally defined their
+  `navigator.clipboard` stub **before** `userEvent.setup()`, which installs its own stub and
+  overwrote it — two copy tests failed. Fixed by defining the stub after `setup()`; both tests
+  still assert call count, payload, and that no browser error text leaks into the UI.
+- `AGENTS.md` gains a Next.js-generated agent-rules block whenever `next dev` runs; committed
+  intentionally (upstream behaviour) — no existing rules were edited.
+- No account/help chip in the top bar (would be fake functionality in P0).
+- The pre-merge state (“Cannot find module `@/lib/privacy-engine`”) was the expected
+  parallel-workflow state; no stub engine was ever created.
 
-## 9. Privacy confirmation
+## 9. Accessibility notes
 
-No source text, findings, emails or phone numbers leave the browser: no server actions, no route
-handlers, no network calls, no analytics, no console logging of content. P0 processing is
-100% local via the imported privacy engine.
+- Textarea has a programmatic label (`Document text to scan`); all controls are semantic
+  `<button>`/`<input type="checkbox">` elements with visible focus (`:focus-visible` ring using
+  `--focus-ring`).
+- Active nav uses `aria-current="page"`; planned nav entries are real `disabled` buttons with
+  `aria-disabled` + a visible “Later” label — never focusable dead links.
+- Live regions: character count and selected count use `aria-live="polite"`; scanning status,
+  copy/download confirmations use `role="status"`; all error notices use `role="alert"`.
+- The input section exposes `aria-busy` while scanning; the mobile drawer has an accessible
+  “Close navigation” button, backdrop click and Escape-key dismissal.
+- Contrast: primary buttons use near-black text on cobalt `#4b8bd8` (AA for normal text);
+  highlight colours use light tints (`#83b7ef`, `#7fd0b1`) on soft dark backgrounds; muted grey
+  text is reserved for secondary metadata only.
+- Reduced motion: a global media-query override collapses all transitions to ~0 ms.
+- Findings list rows are label-wrapped checkboxes: click, tab and Space all toggle selection.
+
+## 10. Privacy confirmation
+
+No source text, findings, emails or phone numbers leave the browser: no server actions, no
+route handlers, no network calls, no analytics, no console logging of content. P0 processing is
+100% local via the imported privacy engine; the download is a local Blob only.
 
 ---
 
