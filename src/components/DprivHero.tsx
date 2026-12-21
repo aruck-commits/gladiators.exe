@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import styles from "./DprivHero.module.css";
 
@@ -42,28 +43,31 @@ export default function DprivHero() {
       const set = (name: string, value: string) =>
         stage.style.setProperty(name, value);
 
-      // Portrait moves down and left
-      set("--portrait-x", `${lerp(0, -145, p)}px`);
-      set("--portrait-y", `${lerp(0, 105, p)}px`);
-      set("--portrait-r", `${lerp(0, -7, p)}deg`);
+      // Eye collage drifts down and left
+      set("--portrait-x", `${lerp(0, -110, p)}px`);
+      set("--portrait-y", `${lerp(0, 80, p)}px`);
+      set("--portrait-r", `${lerp(0, -5, p)}deg`);
 
-      // Document moves into the portrait's original position
-      set("--sheet-x", `${lerp(0, 135, p)}px`);
-      set("--sheet-y", `${lerp(0, -85, p)}px`);
-      set("--sheet-r", `${lerp(-4, 3, p)}deg`);
+      // Lips fragment drifts up and left into the eye's original space
+      set("--lips-x", `${lerp(0, -80, p)}px`);
+      set("--lips-y", `${lerp(0, -58, p)}px`);
 
-      // Redaction panel exchanges positions
-      set("--redact-x", `${lerp(0, -105, p)}px`);
-      set("--redact-y", `${lerp(0, 90, p)}px`);
+      // Grain fragments follow with a lighter offset
+      set("--grain-x", `${lerp(0, 68, p)}px`);
+      set("--grain-y", `${lerp(0, -46, p)}px`);
+
+      // Redaction rows slide away from the face
+      set("--redact-x", `${lerp(0, -58, p)}px`);
+      set("--redact-y", `${lerp(0, 46, p)}px`);
 
       // Geometric elements shift independently
-      set("--circle-x", `${lerp(0, -165, p)}px`);
-      set("--circle-y", `${lerp(0, 55, p)}px`);
+      set("--circle-x", `${lerp(0, -88, p)}px`);
+      set("--circle-y", `${lerp(0, 34, p)}px`);
 
-      set("--blue-x", `${lerp(0, 95, p)}px`);
-      set("--blue-y", `${lerp(0, -75, p)}px`);
+      set("--blue-x", `${lerp(0, 48, p)}px`);
+      set("--blue-y", `${lerp(0, -34, p)}px`);
 
-      set("--word-y", `${lerp(0, -65, p)}px`);
+      set("--word-y", `${lerp(0, -48, p)}px`);
     };
 
     const requestUpdate = () => {
@@ -87,219 +91,142 @@ export default function DprivHero() {
   }, []);
 
   return (
-    <section ref={sectionRef} className={styles.hero}>
+    <section
+      ref={sectionRef}
+      className={styles.hero}
+      aria-labelledby="dpriv-hero-title"
+    >
       <div ref={stageRef} className={styles.stage}>
+        {/* EDITORIAL RULES AND ACCENTS */}
+        <div className={styles.topRule} aria-hidden="true" />
+        <div className={styles.ruleRight} aria-hidden="true" />
+        <div className={styles.ruleFile} aria-hidden="true" />
+        <span className={styles.cornerBlue} aria-hidden="true" />
+        <span className={styles.crossOne} aria-hidden="true">
+          +
+        </span>
+        <span className={styles.crossTwo} aria-hidden="true">
+          +
+        </span>
 
-        {/* NAVIGATION */}
-        <header className={styles.nav}>
-          <Link href="/" className={styles.brand}>
-            <span className={styles.brandMark} />
-            DPRIV
-          </Link>
-
-          <nav className={styles.navLinks} aria-label="Primary">
-            <Link href="/documents">Product</Link>
-            <span>/</span>
-            <Link href="/scan-and-digitize">Technology</Link>
-            <span>/</span>
-            <Link href="/vault">Security</Link>
-            <span>/</span>
-            <Link href="/sharing">Use Cases</Link>
-          </nav>
-
-          <div className={styles.navActions}>
-            <Link href="/login" className={styles.login}>Log in</Link>
-            <Link href="/documents" className={styles.getStarted}>
-              Get Started <span>↗</span>
-            </Link>
-          </div>
-        </header>
-
-        {/* DECORATIVE GRID */}
-        <div className={styles.gridMark} />
-        <div className={styles.crossOne}>+</div>
-        <div className={styles.crossTwo}>+</div>
-
-        {/* HERO CONTENT */}
+        {/* HERO COPY */}
         <main className={styles.main}>
-
           <div className={styles.copy}>
-            <div className={styles.eyebrow}>
-              <span className={styles.liveDot} />
+            <p className={styles.eyebrow}>
+              <span className={styles.liveDot} aria-hidden="true" />
               PRIVACY-FIRST DOCUMENT WORKSPACE
-            </div>
+            </p>
 
-            <h1>
+            <h1 id="dpriv-hero-title">
               Privacy
               <br />
               {" "}
               for your
               <br />
               {" "}
-              <span className={styles.highlight}>
-                documents.
-              </span>
+              <span className={styles.highlight}>documents.</span>
             </h1>
 
             <p className={styles.description}>
-              Scan, detect, redact and share
-              sensitive information — with
+              Scan, detect, redact and share sensitive information — with
               privacy built in.
             </p>
 
             <div className={styles.buttons}>
               <Link href="/documents" className={styles.primaryButton}>
-                Try DPRIV <span>↗</span>
+                Try DPRIV <span aria-hidden="true">↗</span>
               </Link>
 
               <Link href="/privacy-scan" className={styles.secondaryButton}>
-                View Demo <span>▷</span>
+                View Demo <span aria-hidden="true">▷</span>
               </Link>
             </div>
-
-            <div className={styles.smallMeta}>
-              BUILT FOR DOCUMENT PRIVACY <span>—</span> 2026
-            </div>
-          </div>
-
-          {/* COLLAGE ARTWORK */}
-          <div className={styles.artboard}>
-
-            <div className={styles.orangeCircle} />
-
-            <div className={styles.blueBlock} />
-
-            {/* DOCUMENT SHEET */}
-            <div className={`${styles.layer} ${styles.document}`}>
-              <div className={styles.docHeader}>
-                <span>DOCUMENT / 001</span>
-                <span>PRIVATE</span>
-              </div>
-
-              <div className={styles.docTitle}>
-                IDENTITY
-                <br />
-                DOCUMENT
-              </div>
-
-              <div className={styles.docLine} />
-              <div className={`${styles.docLine} ${styles.short}`} />
-
-              <div className={styles.docRows}>
-                <span>NAME</span>
-                <span>PRIVATE USER</span>
-                <span>IDENTIFIER</span>
-                <span>••••••••••</span>
-                <span>ADDRESS</span>
-                <span>RESTRICTED</span>
-              </div>
-
-              <div className={styles.docFooter}>
-                SYNTHETIC SAMPLE — DPRIV
-              </div>
-            </div>
-
-            {/* HALFTONE PORTRAIT / EYE GRAPHIC */}
-            <div className={`${styles.layer} ${styles.portrait}`}>
-              <div className={styles.portraitLabel}>
-                VISUAL DATA / 01
-              </div>
-
-              <svg
-                viewBox="0 0 400 350"
-                className={styles.eyeGraphic}
-                aria-hidden="true"
-              >
-                <path
-                  d="M25 170 Q200 20 375 170 Q200 320 25 170Z"
-                  fill="#dedbd2"
-                  stroke="#111"
-                  strokeWidth="5"
-                />
-                <ellipse
-                  cx="200"
-                  cy="170"
-                  rx="77"
-                  ry="91"
-                  fill="#777"
-                  stroke="#111"
-                  strokeWidth="5"
-                />
-                <circle cx="200" cy="170" r="44" fill="#171717" />
-                <circle cx="215" cy="153" r="13" fill="#f4f1e9" />
-                <path
-                  d="M25 170 Q200 20 375 170"
-                  fill="none"
-                  stroke="#111"
-                  strokeWidth="9"
-                />
-              </svg>
-
-              <div className={styles.portraitCaption}>
-                VISUAL FRAGMENT — 001
-              </div>
-            </div>
-
-            {/* REDACTION PANEL */}
-            <div className={`${styles.layer} ${styles.redaction}`}>
-              <div className={styles.redactHeader}>
-                <span>PRIVACY SCAN</span>
-                <span className={styles.scanStatus}>● COMPLETE</span>
-              </div>
-
-              <div className={styles.redactRow}>
-                <span>Name:</span>
-                <i />
-              </div>
-
-              <div className={styles.redactRow}>
-                <span>ID No:</span>
-                <i />
-              </div>
-
-              <div className={styles.redactRow}>
-                <span>Address:</span>
-                <i className={styles.longBar} />
-              </div>
-
-              <div className={styles.redactFooter}>
-                <span>7 FINDINGS</span>
-                <strong>REDACTED</strong>
-              </div>
-            </div>
-
-            {/* FILE METADATA */}
-            <div className={styles.fileMeta}>
-              <div>DOC_7821.PDF</div>
-              <div>PII: 07 FOUND</div>
-              <div>
-                STATUS: <strong>REDACTED</strong>
-              </div>
-            </div>
-
-            <div className={styles.sideLabel}>
-              DETECT
-              <br />
-              REDACT
-              <br />
-              PROTECT
-              <br />
-              SHARE
-            </div>
-
-            <div className={styles.arrow}>↗</div>
           </div>
         </main>
 
+        {/* COLLAGE ARTWORK */}
+        <div className={styles.artboard} aria-hidden="true">
+          <div className={styles.topBlue} />
+          <div className={styles.blueSide} />
+          <div className={styles.orangeCircle} />
+
+          <Image
+            src="/landing/face-eye.jpg"
+            alt=""
+            width={432}
+            height={322}
+            priority
+            unoptimized
+            className={`${styles.face} ${styles.faceEye}`}
+          />
+          <Image
+            src="/landing/face-grain.jpg"
+            alt=""
+            width={161}
+            height={60}
+            unoptimized
+            className={`${styles.face} ${styles.faceGrain}`}
+          />
+          <Image
+            src="/landing/face-cheek.jpg"
+            alt=""
+            width={77}
+            height={96}
+            unoptimized
+            className={`${styles.face} ${styles.faceCheek}`}
+          />
+          <Image
+            src="/landing/face-lips.jpg"
+            alt=""
+            width={272}
+            height={164}
+            unoptimized
+            className={`${styles.face} ${styles.faceLips}`}
+          />
+
+          <div className={styles.redactRows}>
+            <span>Name:</span>
+            <i className={styles.barName} />
+            <span>ID No:</span>
+            <i className={styles.barId} />
+            <span>Address:</span>
+            <i className={styles.barAddress} />
+          </div>
+
+          <div className={styles.fileMeta}>
+            <div>DOC_7821.PDF</div>
+            <div>PII: 7 FOUND</div>
+            <div>
+              STATUS: <strong>REDACTED</strong>
+            </div>
+          </div>
+
+          <div className={styles.sideLabel}>
+            DETECT
+            <br />
+            REDACT
+            <br />
+            PROTECT
+            <br />
+            SHARE
+          </div>
+
+          <div className={styles.arrow}>↗</div>
+
+          <div className={styles.workspaceCaption}>
+            PRIVACY-FIRST
+            <br />
+            DOCUMENT
+            <br />
+            WORKSPACE
+          </div>
+        </div>
+
         {/* OVERSIZED BRAND WORDMARK */}
-        <div className={styles.bottomBrand} aria-hidden="true">
-          DPRIV
+        <div className={styles.brandLockup} aria-hidden="true">
+          <span className={styles.brandWord}>DPRIV</span>
+          <span className={styles.brandWedge} />
         </div>
-
-        <div className={styles.bottomCaption}>
-          YOUR DOCUMENTS. YOUR CONTROL.
-        </div>
-
       </div>
     </section>
   );
