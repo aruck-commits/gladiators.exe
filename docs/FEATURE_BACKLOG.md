@@ -35,6 +35,7 @@ This file preserves the product ideas selected or discussed. It is a roadmap, no
 - Hindi and other Indian-language OCR support.
 
 ### Advanced privacy detection and redaction
+- **P1-C implemented:** modular browser-local detection for names, contextual addresses, Indian identifiers, financial identifiers, common secrets and custom rules; confidence review, category filters, bulk selection, custom replacement labels and output verification are available in Privacy Scan.
 - Detect personal names.
 - Detect home and office addresses.
 - Detect PAN, Aadhaar, passport and other ID patterns.
@@ -51,6 +52,7 @@ This file preserves the product ideas selected or discussed. It is a roadmap, no
 ### AI
 - Natural-language instructions such as “hide all personal details but keep company names”.
 - Local AI processing on the user's device.
+- P1-C does not enable WebLLM yet. The current instruction control is a deterministic rules-based fallback and rejects unsupported instructions.
 
 ### Storage and protection
 - Local device storage.

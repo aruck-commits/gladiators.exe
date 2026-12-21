@@ -13,6 +13,7 @@ export type { HighlightSegment } from './redact';
 export { MAX_INPUT_LENGTH, DEFAULT_REPLACEMENT } from './validate';
 
 export { PrivacyEngineError, isPrivacyEngineError } from './types';
+export { interpretPrivacyInstruction, validatePrivacyInstruction, PrivacyInstructionError } from './instruction-policy';
 export type {
   FindingCategory,
   SensitiveFinding,
@@ -21,4 +22,8 @@ export type {
   RedactionRequest,
   RedactionResult,
   PrivacyEngineErrorCode,
+  DetectionMethod,
+  ReviewStatus,
+  CustomPrivacyRule,
+  PrivacyScanOptions,
 } from './types';

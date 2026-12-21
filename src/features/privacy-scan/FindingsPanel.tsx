@@ -1,4 +1,4 @@
-import type { CategoryCounts, SensitiveFinding } from "@/lib/privacy-engine";
+import type { CategoryCounts, FindingCategory, SensitiveFinding } from "@/lib/privacy-engine";
 import { Button } from "@/components/ui/Button";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 
@@ -8,6 +8,12 @@ export interface FindingsPanelProps {
   selectedIds: string[];
   onToggle: (findingId: string) => void;
   onRedact: () => void;
+  activeCategory?: FindingCategory | "ALL";
+  onCategoryChange?: (category: FindingCategory | "ALL") => void;
+  onSelectVisible?: (findingIds: string[]) => void;
+  onDismiss?: (findingId: string) => void;
+  replacementLabels?: Partial<Record<FindingCategory, string>>;
+  onReplacementLabelChange?: (category: FindingCategory, value: string) => void;
 }
 
 /** Category counts + individually selectable finding rows + redact action. */
@@ -17,7 +23,15 @@ export function FindingsPanel({
   selectedIds,
   onToggle,
   onRedact,
+  activeCategory = "ALL",
+  onCategoryChange,
+  onSelectVisible,
+  onDismiss,
+  replacementLabels = {},
+  onReplacementLabelChange,
 }: FindingsPanelProps) {
+  const categories = [...new Set(findings.map((finding) => finding.category))];
+  const visibleFindings = activeCategory === "ALL" ? findings : findings.filter((finding) => finding.category === activeCategory);
   const selectedCount = selectedIds.length;
 
   return (
@@ -29,10 +43,19 @@ export function FindingsPanel({
         <h2 id="findings-heading" className="text-sm font-semibold text-ink">
           Findings
         </h2>
-        <div className="flex items-center gap-1.5">
-          <StatusBadge tone="primary">EMAIL {counts.EMAIL}</StatusBadge>
-          <StatusBadge tone="success">PHONE {counts.PHONE}</StatusBadge>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {categories.map((category) => <StatusBadge key={category} tone={category === "PHONE" ? "success" : category === "EMAIL" ? "primary" : "neutral"}>{category} {counts[category] ?? 0}</StatusBadge>)}
         </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2">
+        <label htmlFor="finding-category-filter" className="text-xs text-ink-muted">Filter</label>
+        <select id="finding-category-filter" value={activeCategory} onChange={(event) => onCategoryChange?.(event.target.value as FindingCategory | "ALL")} className="rounded-md border border-line bg-app-bg px-2 py-1.5 text-xs text-ink focus-visible:ring-2 focus-visible:ring-primary">
+          <option value="ALL">All categories</option>
+          {categories.map((category) => <option key={category} value={category}>{category} ({counts[category] ?? 0})</option>)}
+        </select>
+        <button type="button" className="rounded-md px-2 py-1.5 text-xs text-primary hover:bg-primary-soft focus-visible:ring-2 focus-visible:ring-primary" onClick={() => onSelectVisible?.(visibleFindings.map((finding) => finding.id))}>Select visible</button>
+        <button type="button" className="rounded-md px-2 py-1.5 text-xs text-ink-secondary hover:bg-panel-hover focus-visible:ring-2 focus-visible:ring-primary" onClick={() => onSelectVisible?.([])}>Clear visible</button>
       </div>
 
       <ul
@@ -40,36 +63,39 @@ export function FindingsPanel({
         aria-label="Detected findings"
         className="max-h-[420px] min-h-[240px] flex-1 divide-y divide-line-subtle overflow-y-auto"
       >
-        {findings.map((finding) => {
+        {visibleFindings.map((finding) => {
           const checked = selectedIds.includes(finding.id);
           return (
             <li key={finding.id}>
-              <label
+              <div
                 className={`flex cursor-pointer items-start gap-3 px-3 py-2.5 transition-colors ${
                   checked ? "bg-panel-raised/60" : "hover:bg-panel-hover"
                 }`}
               >
                 <input
+                  aria-label={`Select ${finding.category} finding`}
                   type="checkbox"
                   checked={checked}
                   onChange={() => onToggle(finding.id)}
                   className="mt-1 size-4 shrink-0 cursor-pointer accent-[#4b8bd8]"
                 />
                 <span className="min-w-0 flex-1">
-                  <StatusBadge
-                    tone={finding.category === "EMAIL" ? "primary" : "success"}
-                  >
+                  <StatusBadge tone={finding.category === "EMAIL" ? "primary" : finding.category === "PHONE" ? "success" : "neutral"}>
                     {finding.category}
                   </StatusBadge>
                   <span className="mt-1 block break-all font-mono text-[13px] leading-5 text-ink">
                     {finding.value}
                   </span>
+                  {finding.confidence !== undefined && <span className={`mt-1 block text-[11px] ${finding.confidence < 0.75 ? "text-warning" : "text-ink-muted"}`}>{Math.round(finding.confidence * 100)}% confidence · {finding.detector}</span>}
                 </span>
-              </label>
+                {onDismiss && <button type="button" className="min-h-10 rounded-md px-2 text-xs text-ink-muted hover:bg-warning-soft hover:text-warning focus-visible:ring-2 focus-visible:ring-primary" onClick={(event) => { event.preventDefault(); onDismiss(finding.id); }}>Review later</button>}
+              </div>
             </li>
           );
         })}
       </ul>
+
+      {onReplacementLabelChange && categories.length > 0 && <div className="border-t border-line px-3 py-3"><p className="text-xs font-medium text-ink">Replacement labels</p><p className="mt-1 text-[11px] text-ink-muted">Optional labels apply by category. Leave blank to use [REDACTED].</p><div className="mt-2 grid gap-2 sm:grid-cols-2">{categories.map((category) => <label key={category} htmlFor={`replacement-${category}`} className="text-[11px] text-ink-muted">{category}<input id={`replacement-${category}`} value={replacementLabels[category] ?? ""} onChange={(event) => onReplacementLabelChange(category, event.target.value)} placeholder="[REDACTED]" className="mt-1 w-full rounded-md border border-line bg-app-bg px-2 py-1.5 text-xs text-ink focus-visible:ring-2 focus-visible:ring-primary" /></label>)}</div></div>}
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-3 py-2.5">
         <span

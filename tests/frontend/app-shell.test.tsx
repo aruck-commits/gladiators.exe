@@ -28,14 +28,11 @@ vi.mock("next/navigation", () => ({
 }));
 
 describe("Sidebar", () => {
-  it("renders only real P0 destinations as links — no dead links", () => {
+  it("renders only implemented destinations as links — no dead links", () => {
     render(<Sidebar activePath="/" />);
     const nav = screen.getByRole("navigation", { name: "Workspace" });
     const links = within(nav).getAllByRole("link");
-    expect(links.map((link) => link.getAttribute("href"))).toEqual([
-      "/",
-      "/privacy-scan",
-    ]);
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(["/", "/documents", "/privacy-scan", "/scan-and-digitize", "/trash"]);
   });
 
   it("marks the active destination with aria-current", () => {
@@ -55,7 +52,7 @@ describe("Sidebar", () => {
     const laterButtons = within(nav)
       .getAllByRole("button")
       .filter((button) => button.textContent?.includes("Later"));
-    expect(laterButtons).toHaveLength(5);
+    expect(laterButtons).toHaveLength(3);
     for (const button of laterButtons) {
       expect(button).toBeDisabled();
       expect(button).toHaveAttribute("aria-disabled", "true");
@@ -64,9 +61,7 @@ describe("Sidebar", () => {
       (button.textContent ?? "").replace("Later", "").trim()
     );
     expect(labels).toEqual([
-      "Documents",
-      "Scan & Digitize",
-      "Shared",
+      "Shared with Me",
       "Vault",
       "Settings",
     ]);
@@ -87,7 +82,7 @@ describe("AppShell", () => {
     expect(
       screen.getByRole("navigation", { name: "Breadcrumb" })
     ).toHaveTextContent("Privacy Scan");
-    expect(screen.getByText(/Processed locally in your browser/)).toBeInTheDocument();
+    expect(screen.getByText(/Local device workspace/)).toBeInTheDocument();
   });
 
   it("opens and closes the mobile navigation drawer", async () => {

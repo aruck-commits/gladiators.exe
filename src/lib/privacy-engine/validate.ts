@@ -50,8 +50,16 @@ export function assertRedactableSource(sourceText: unknown): asserts sourceText 
   assertStringInput(sourceText, 'Source text');
 }
 
+const FINDING_CATEGORIES: readonly FindingCategory[] = [
+  'EMAIL', 'PHONE', 'NAME', 'ADDRESS', 'PAN', 'AADHAAR', 'PASSPORT',
+  'BANK_ACCOUNT', 'IFSC', 'UPI', 'PASSWORD', 'API_KEY', 'JWT', 'CREDENTIAL',
+  'CUSTOM_KEYWORD', 'CUSTOM_PHRASE',
+];
+
+const DETECTION_METHODS = new Set(['REGEX', 'CONTEXT', 'CUSTOM', 'LOCAL_NLP']);
+
 function isCategory(value: unknown): value is FindingCategory {
-  return value === 'EMAIL' || value === 'PHONE';
+  return typeof value === 'string' && FINDING_CATEGORIES.includes(value as FindingCategory);
 }
 
 /**
@@ -83,7 +91,7 @@ export function assertValidFindings(
     if (!isCategory(category)) {
       throw new PrivacyEngineError('INVALID_FINDING', 'A finding has an unknown category.');
     }
-    if (detector !== 'REGEX') {
+    if (typeof detector !== 'string' || !DETECTION_METHODS.has(detector)) {
       throw new PrivacyEngineError('INVALID_FINDING', 'A finding has an unknown detector.');
     }
     if (typeof value !== 'string' || value.length === 0) {
@@ -102,6 +110,10 @@ export function assertValidFindings(
         'INVALID_FINDING',
         'Finding offsets are out of range for the source text.',
       );
+    }
+    const confidence = (finding as Partial<SensitiveFinding>).confidence;
+    if (confidence !== undefined && (typeof confidence !== 'number' || !Number.isFinite(confidence) || confidence < 0 || confidence > 1)) {
+      throw new PrivacyEngineError('INVALID_FINDING', 'A finding has an invalid confidence score.');
     }
   }
 
@@ -187,6 +199,7 @@ export function assertSourceMatches(
 export function countOccurrences(findings: readonly SensitiveFinding[]): CategoryCounts {
   const counts: CategoryCounts = { EMAIL: 0, PHONE: 0 };
   for (const finding of findings) {
+    if (counts[finding.category] === undefined) counts[finding.category] = 0;
     counts[finding.category] += 1;
   }
   return counts;
