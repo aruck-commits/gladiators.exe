@@ -15,7 +15,7 @@ vi.mock("next/link", () => ({
 }));
 
 describe("Workspace overview screen", () => {
-  it("renders the DPRIV intro and the primary scan action", () => {
+  it("renders the DPRIV intro and primary workspace actions", () => {
     render(<OverviewPage />);
 
     expect(
@@ -24,16 +24,18 @@ describe("Workspace overview screen", () => {
 
     const newScan = screen.getByRole("link", { name: /New privacy scan/ });
     expect(newScan).toHaveAttribute("href", "/privacy-scan");
+
+    const docs = screen.getByRole("link", { name: /Open documents/ });
+    expect(docs).toHaveAttribute("href", "/documents");
   });
 
-  it("explains the P0 function and the honest detection disclaimer", () => {
+  it("highlights the implemented workspace tools and honest detection disclaimer", () => {
     render(<OverviewPage />);
 
-    expect(screen.getByRole("heading", { name: /How the P0 privacy scan works/ })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: /Available now/ })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: /Planned later/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Workspace tools/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /How privacy redaction works/ })).toBeInTheDocument();
     expect(screen.getByText(/not exhaustive/i)).toBeInTheDocument();
-    expect(screen.getByText(/Nothing is uploaded|nothing is uploaded|no server receives your text/i)).toBeInTheDocument();
+    expect(screen.getByText(/no server receives your text/i)).toBeInTheDocument();
   });
 
   it("shows no fake statistics or fake document lists", () => {

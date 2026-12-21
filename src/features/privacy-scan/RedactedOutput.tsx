@@ -53,28 +53,46 @@ export function RedactedOutput({
   const remainingPhones = countByCategory(result.remainingFindings, "PHONE");
 
   return (
-    <div>
+    <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <h2 className="text-[17px] font-semibold text-ink">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-ink">
             Redacted output
           </h2>
           <StatusBadge tone="success">Redaction complete</StatusBadge>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" leadingIcon={<ArrowLeft className="size-4" />} onClick={onBackToResults}>
+          <Button
+            variant="secondary"
+            size="sm"
+            leadingIcon={<ArrowLeft className="size-3.5" aria-hidden="true" />}
+            onClick={onBackToResults}
+          >
             Back to results
           </Button>
-          <Button variant="ghost" leadingIcon={<RefreshCw className="size-4" />} onClick={onScanAgain}>
+          <Button
+            variant="ghost"
+            size="sm"
+            leadingIcon={<RefreshCw className="size-3.5" aria-hidden="true" />}
+            onClick={onScanAgain}
+          >
             Scan again
           </Button>
-          <Button variant="danger-ghost" leadingIcon={<Trash2 className="size-4" />} onClick={onClear}>
+          <Button
+            variant="danger-ghost"
+            size="sm"
+            leadingIcon={<Trash2 className="size-3.5" aria-hidden="true" />}
+            onClick={onClear}
+          >
             Clear
           </Button>
         </div>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-2" data-testid="redaction-counts">
+      <div
+        className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-panel px-3.5 py-2.5"
+        data-testid="redaction-counts"
+      >
         <StatusBadge tone="success">{redactedCount} redacted</StatusBadge>
         <StatusBadge tone={remainingCount > 0 ? "warning" : "neutral"}>
           {remainingCount} still in text
@@ -82,83 +100,85 @@ export function RedactedOutput({
         <StatusBadge tone={result.verification?.verified === false ? "warning" : "success"}>
           {result.verification?.verified === false ? "Review output" : "Output checked"}
         </StatusBadge>
-        <span className="text-xs text-ink-muted">
+        <span className="ml-auto text-[12px] tabular-nums text-ink-muted">
           EMAIL: {redactedEmails} redacted · {remainingEmails} remaining — PHONE:{" "}
           {redactedPhones} redacted · {remainingPhones} remaining
         </span>
       </div>
 
-      {result.verification?.verified === false && <div className="mt-3"><InlineNotice tone="warning">Some selected values still appear in the output. Review the comparison before using it.</InlineNotice></div>}
-
-      {remainingCount > 0 && (
-        <div className="mt-3">
-          <InlineNotice tone="warning">
-            {remainingCount} finding{remainingCount === 1 ? " was" : "s were"}{" "}
-            left in the text because {remainingCount === 1 ? "it was" : "they were"}{" "}
-            not selected. Return to results to change your selection.
-          </InlineNotice>
-        </div>
+      {result.verification?.verified === false && (
+        <InlineNotice tone="warning">
+          Some selected values still appear in the output. Review the comparison before using it.
+        </InlineNotice>
       )}
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+      {remainingCount > 0 && (
+        <InlineNotice tone="warning">
+          {remainingCount} finding{remainingCount === 1 ? " was" : "s were"} left in the text
+          because {remainingCount === 1 ? "it was" : "they were"} not selected. Return to results to
+          change your selection.
+        </InlineNotice>
+      )}
+
+      <div className="grid gap-4 lg:grid-cols-2">
         <section
-          className="flex min-w-0 flex-col rounded-md border border-line bg-panel"
+          className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-panel"
           aria-labelledby="original-heading"
         >
-          <div className="border-b border-line px-4 py-2.5">
-            <h3 id="original-heading" className="text-sm font-semibold text-ink">
+          <div className="border-b border-line bg-panel-raised/60 px-4 py-2.5">
+            <h3 id="original-heading" className="text-[13px] font-semibold text-ink">
               Original text <span className="font-normal text-ink-muted">(unchanged)</span>
             </h3>
           </div>
-          <div className="max-h-[360px] min-h-[180px] overflow-y-auto whitespace-pre-wrap break-words px-4 py-3 text-sm leading-6 text-ink-secondary">
+          <div className="max-h-[380px] min-h-[200px] overflow-y-auto whitespace-pre-wrap break-words px-4 py-3.5 text-[13.5px] leading-6 text-ink-secondary">
             {originalText}
           </div>
         </section>
 
         <section
-          className="flex min-w-0 flex-col rounded-md border border-success/40 bg-panel"
+          className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-success/40 bg-panel shadow-[inset_0_1px_0_rgba(54,168,121,0.12)]"
           aria-labelledby="redacted-heading"
         >
-          <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
-            <h3 id="redacted-heading" className="text-sm font-semibold text-ink">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-success-soft/35 px-4 py-2.5">
+            <h3 id="redacted-heading" className="text-[13px] font-semibold text-ink">
               Redacted text
             </h3>
-            <span className="text-xs text-ink-muted">
-              Replacement: <code className="text-success">{result.replacement}</code>
+            <span className="text-[12px] text-ink-muted">
+              Replacement: <code className="font-mono text-success">{result.replacement}</code>
             </span>
           </div>
           <div
             id="redacted-text"
             data-testid="redacted-text"
-            className="max-h-[360px] min-h-[180px] overflow-y-auto whitespace-pre-wrap break-words px-4 py-3 text-sm leading-6 text-ink"
+            className="max-h-[380px] min-h-[200px] overflow-y-auto whitespace-pre-wrap break-words px-4 py-3.5 text-[13.5px] leading-6 text-ink"
           >
             {result.redactedText}
           </div>
         </section>
       </div>
 
-      <div className="mt-4 flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <Button
           variant="primary"
-          leadingIcon={<Copy className="size-4" />}
+          leadingIcon={<Copy className="size-4" aria-hidden="true" />}
           onClick={onCopy}
         >
           Copy redacted text
         </Button>
         <Button
           variant="secondary"
-          leadingIcon={<Download className="size-4" />}
+          leadingIcon={<Download className="size-4" aria-hidden="true" />}
           onClick={onDownload}
         >
           Download .txt
         </Button>
-        <span className="ml-auto inline-flex items-center gap-1.5 text-xs text-ink-muted">
+        <span className="ml-auto inline-flex items-center gap-1.5 text-[12px] text-ink-muted">
           <ScanSearch className="size-3.5" aria-hidden="true" />
           Download stays on this device — the file is never uploaded.
         </span>
       </div>
 
-      <div className="mt-3 flex min-h-10 flex-col gap-2" aria-live="polite">
+      <div className="flex min-h-10 flex-col gap-2" aria-live="polite">
         {copyState === "done" && (
           <InlineNotice tone="success" role="status">
             Redacted text copied to the clipboard.
@@ -166,8 +186,7 @@ export function RedactedOutput({
         )}
         {copyState === "failed" && (
           <InlineNotice tone="danger" role="alert">
-            Could not access the clipboard. Select the redacted text above and
-            copy it manually.
+            Could not access the clipboard. Select the redacted text above and copy it manually.
           </InlineNotice>
         )}
         {downloadState === "done" && (
@@ -177,8 +196,7 @@ export function RedactedOutput({
         )}
         {downloadState === "failed" && (
           <InlineNotice tone="danger" role="alert">
-            Could not create the download file. Try again or copy the text
-            instead.
+            Could not create the download file. Try again or copy the text instead.
           </InlineNotice>
         )}
       </div>

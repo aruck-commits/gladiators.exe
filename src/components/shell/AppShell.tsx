@@ -51,9 +51,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [vault.unlocked]);
 
   return (
-    <div className="min-h-screen bg-canvas p-2 text-ink sm:p-3">
-      <div className="flex min-h-[calc(100vh-1rem)] overflow-hidden rounded-xl border border-line bg-app-bg sm:min-h-[calc(100vh-1.5rem)]">
-        <div className="sticky top-0 hidden h-[calc(100vh-1.5rem)] lg:block">
+    <div className="dpriv-dot-bg h-dvh overflow-hidden bg-canvas p-0 text-ink sm:p-2.5 lg:p-3">
+      <div className="flex h-full overflow-hidden bg-app-bg shadow-[0_28px_72px_rgba(0,0,0,0.55)] sm:rounded-2xl sm:border sm:border-line">
+        <div className="hidden h-full shrink-0 lg:block">
           <Sidebar activePath={pathname} />
         </div>
 
@@ -62,7 +62,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <button
               type="button"
               aria-label="Dismiss navigation"
-              className="absolute inset-0 cursor-default bg-black/70"
+              className="absolute inset-0 cursor-default bg-[#0d0f12]/75"
               onClick={() => setDrawerOpen(false)}
             />
             <div className="absolute inset-y-0 left-0">
@@ -70,15 +70,23 @@ export function AppShell({ children }: { children: ReactNode }) {
                 activePath={pathname}
                 onClose={() => setDrawerOpen(false)}
                 closeControl
-                className="h-full shadow-xl"
+                className="h-full shadow-2xl"
               />
             </div>
           </div>
         )}
 
-        <div className="flex min-w-0 flex-1 flex-col">
-          <TopBar pathname={pathname} onMenuClick={() => setDrawerOpen(true)} />
-          <main className="min-w-0 flex-1 px-4 py-5 md:px-6">{children}</main>
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <TopBar
+            pathname={pathname}
+            onMenuClick={() => setDrawerOpen(true)}
+            vaultState={
+              !vault.configured ? "unconfigured" : vault.unlocked ? "unlocked" : "locked"
+            }
+          />
+          <main className="min-h-0 min-w-0 flex-1 overflow-y-auto px-4 py-5 md:px-7 md:py-6">
+            {children}
+          </main>
         </div>
       </div>
     </div>

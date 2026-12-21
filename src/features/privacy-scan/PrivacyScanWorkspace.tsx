@@ -1,12 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Filter, RefreshCw, ScanSearch, Trash2, X } from "lucide-react";
+import { Filter, RefreshCw, ScanSearch, ShieldCheck, Trash2, X } from "lucide-react";
 import { redactText, scanText } from "@/lib/privacy-engine";
 import { interpretPrivacyInstruction } from "@/lib/privacy-engine";
 import type { FindingCategory, RedactionResult, ScanResult } from "@/lib/privacy-engine";
 import { Button } from "@/components/ui/Button";
 import { InlineNotice } from "@/components/ui/InlineNotice";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { FindingsPanel } from "./FindingsPanel";
 import { HighlightedText } from "./HighlightedText";
@@ -29,9 +30,7 @@ export function PrivacyScanWorkspace() {
   const [inputText, setInputText] = useState(() => consumePrivacyScanDraft() ?? "");
   const [scanResult, setScanResult] = useState<ScanResult | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [redactionResult, setRedactionResult] = useState<RedactionResult | null>(
-    null
-  );
+  const [redactionResult, setRedactionResult] = useState<RedactionResult | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [copyState, setCopyState] = useState<TransferState>("idle");
   const [downloadState, setDownloadState] = useState<TransferState>("idle");
@@ -39,7 +38,9 @@ export function PrivacyScanWorkspace() {
   const [dismissedIds, setDismissedIds] = useState<string[]>([]);
   const [replacementLabels, setReplacementLabels] = useState<Partial<Record<FindingCategory, string>>>({});
   const [customRuleText, setCustomRuleText] = useState("");
-  const [customRules, setCustomRules] = useState<Array<{ value: string; category: "CUSTOM_PHRASE"; caseSensitive?: boolean }>>([]);
+  const [customRules, setCustomRules] = useState<
+    Array<{ value: string; category: "CUSTOM_PHRASE"; caseSensitive?: boolean }>
+  >([]);
   const [instruction, setInstruction] = useState("");
   const [policyMessage, setPolicyMessage] = useState<string | null>(null);
 
@@ -83,7 +84,11 @@ export function PrivacyScanWorkspace() {
       try {
         const result = scanText(inputText, { includeAdvanced: true, customRules });
         setScanResult(result);
-        setSelectedIds(result.findings.filter((finding) => finding.confidence === undefined || finding.confidence >= 0.75).map((finding) => finding.id));
+        setSelectedIds(
+          result.findings
+            .filter((finding) => finding.confidence === undefined || finding.confidence >= 0.75)
+            .map((finding) => finding.id)
+        );
         setDismissedIds([]);
         setActiveCategory("ALL");
         setRedactionResult(null);
@@ -100,7 +105,6 @@ export function PrivacyScanWorkspace() {
   const handleToggleFinding = useCallback(
     (findingId: string) => {
       if (!scanResult) return;
-      // Only accept IDs that exist in the current scan result.
       if (!scanResult.findings.some((finding) => finding.id === findingId)) {
         return;
       }
@@ -140,15 +144,20 @@ export function PrivacyScanWorkspace() {
     }
   }, [replacementLabels, scanResult, selectedIds]);
 
-  const handleSelectVisible = useCallback((visibleIds: string[]) => {
-    if (!scanResult) return;
-    const ids = scanResult.findings.filter((finding) => activeCategory === "ALL" || finding.category === activeCategory).map((finding) => finding.id);
-    if (visibleIds.length === 0) {
-      setSelectedIds((previous) => previous.filter((id) => !ids.includes(id)));
-    } else {
-      setSelectedIds((previous) => [...new Set([...previous, ...visibleIds])]);
-    }
-  }, [activeCategory, scanResult]);
+  const handleSelectVisible = useCallback(
+    (visibleIds: string[]) => {
+      if (!scanResult) return;
+      const ids = scanResult.findings
+        .filter((finding) => activeCategory === "ALL" || finding.category === activeCategory)
+        .map((finding) => finding.id);
+      if (visibleIds.length === 0) {
+        setSelectedIds((previous) => previous.filter((id) => !ids.includes(id)));
+      } else {
+        setSelectedIds((previous) => [...new Set([...previous, ...visibleIds])]);
+      }
+    },
+    [activeCategory, scanResult]
+  );
 
   const handleDismiss = useCallback((findingId: string) => {
     setDismissedIds((previous) => [...new Set([...previous, findingId])]);
@@ -160,19 +169,37 @@ export function PrivacyScanWorkspace() {
       const policy = interpretPrivacyInstruction(instruction);
       setPolicyMessage(policy.explanation);
       if (scanResult) {
-        setSelectedIds(scanResult.findings.filter((finding) => policy.selectCategories.includes(finding.category) && !policy.excludeCategories.includes(finding.category)).map((finding) => finding.id));
+        setSelectedIds(
+          scanResult.findings
+            .filter(
+              (finding) =>
+                policy.selectCategories.includes(finding.category) &&
+                !policy.excludeCategories.includes(finding.category)
+            )
+            .map((finding) => finding.id)
+        );
       }
     } catch (error) {
-      setPolicyMessage(error instanceof Error ? error.message : "That instruction could not be interpreted.");
+      setPolicyMessage(
+        error instanceof Error ? error.message : "That instruction could not be interpreted."
+      );
     }
   }, [instruction, scanResult]);
 
   const addCustomRule = useCallback(() => {
     const value = customRuleText.trim();
     if (!value || value.length > 120) return;
-    setCustomRules((previous) => previous.some((rule) => rule.value.toLowerCase() === value.toLowerCase()) ? previous : [...previous, { value, category: "CUSTOM_PHRASE" }]);
+    setCustomRules((previous) =>
+      previous.some((rule) => rule.value.toLowerCase() === value.toLowerCase())
+        ? previous
+        : [...previous, { value, category: "CUSTOM_PHRASE" }]
+    );
     setCustomRuleText("");
   }, [customRuleText]);
+
+  const removeCustomRule = useCallback((value: string) => {
+    setCustomRules((previous) => previous.filter((rule) => rule.value !== value));
+  }, []);
 
   const handleScanAgain = useCallback(() => {
     if (timerRef.current !== null) {
@@ -216,7 +243,6 @@ export function PrivacyScanWorkspace() {
   const handleTextChange = useCallback(
     (value: string) => {
       setInputText(value);
-      // Any edit invalidates previous findings — clear stale state.
       if (scanResult) {
         setScanResult(null);
         setSelectedIds([]);
@@ -274,69 +300,146 @@ export function PrivacyScanWorkspace() {
   const hasFindings = findings.length > 0;
 
   return (
-    <div className="mx-auto max-w-6xl">
-      <div className="mb-5">
-        <h1 className="text-[22px] font-semibold leading-7 tracking-tight text-ink">
-          Privacy Scan
-        </h1>
-        <p className="mt-1 max-w-3xl text-sm leading-6 text-ink-secondary">
-          Detect email addresses and phone numbers in pasted text, choose which
-          findings to hide, and export the redacted result. Everything is
-          processed locally in this browser — nothing is uploaded.
-        </p>
-      </div>
+    <div className="dpriv-rise mx-auto max-w-6xl space-y-5">
+      <PageHeader
+        eyebrow="Privacy"
+        title="Privacy Scan"
+        description="Detect sensitive values in pasted text, choose which findings to hide, and export the redacted result. Processed locally in this browser — nothing is uploaded."
+        badge={
+          <StatusBadge tone="success">
+            <ShieldCheck className="size-3" aria-hidden="true" />
+            On-device
+          </StatusBadge>
+        }
+      />
 
       {notice && (
-        <div className="mb-4">
-          <InlineNotice tone={notice.tone} role="alert">
-            {notice.message}
-          </InlineNotice>
-        </div>
+        <InlineNotice tone={notice.tone} role="alert">
+          {notice.message}
+        </InlineNotice>
       )}
 
-      <section className="mb-4 rounded-md border border-line bg-panel" aria-labelledby="privacy-controls-heading">
-        <div className="flex items-center gap-2 border-b border-line px-4 py-2.5">
-          <Filter className="size-4 text-primary" aria-hidden="true" />
-          <h2 id="privacy-controls-heading" className="text-sm font-semibold text-ink">Detection controls</h2>
-          <span className="text-xs text-ink-muted">Local rules · manual review required</span>
+      <section
+        className="overflow-hidden rounded-xl border border-line bg-panel shadow-[inset_0_1px_0_rgba(255,255,255,0.03)]"
+        aria-labelledby="privacy-controls-heading"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-panel-raised/60 px-4 py-2.5">
+          <div className="flex items-center gap-2">
+            <Filter className="size-4 text-primary" aria-hidden="true" />
+            <h2 id="privacy-controls-heading" className="text-[13px] font-semibold text-ink">
+              Detection controls
+            </h2>
+          </div>
+          <span className="text-[11.5px] text-ink-muted">Local rules · manual review required</span>
         </div>
-        <div className="grid gap-4 p-4 lg:grid-cols-[1fr_1fr]">
+
+        <div className="grid gap-4 p-4 lg:grid-cols-2">
           <fieldset>
-            <legend className="text-xs font-medium text-ink">Custom information</legend>
+            <legend className="text-[12px] font-medium text-ink">Custom information</legend>
             <div className="mt-2 flex gap-2">
-              <label htmlFor="custom-privacy-rule" className="sr-only">Custom phrase or keyword</label>
-              <input id="custom-privacy-rule" value={customRuleText} onChange={(event) => setCustomRuleText(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); addCustomRule(); } }} placeholder="e.g. Project Falcon" maxLength={120} className="min-w-0 flex-1 rounded-md border border-line bg-app-bg px-3 py-2 text-sm text-ink placeholder:text-ink-muted focus-visible:ring-2 focus-visible:ring-primary" />
-              <Button variant="secondary" onClick={addCustomRule} disabled={!customRuleText.trim()}>Add rule</Button>
+              <label htmlFor="custom-privacy-rule" className="sr-only">
+                Custom phrase or keyword
+              </label>
+              <input
+                id="custom-privacy-rule"
+                value={customRuleText}
+                onChange={(event) => setCustomRuleText(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    addCustomRule();
+                  }
+                }}
+                placeholder="e.g. Project Falcon"
+                maxLength={120}
+                className="h-9 min-w-0 flex-1 rounded-lg border border-line bg-sidebar-bg px-3 text-[13px] text-ink placeholder:text-ink-muted hover:border-[#434c58]"
+              />
+              <Button variant="secondary" size="sm" onClick={addCustomRule} disabled={!customRuleText.trim()}>
+                Add rule
+              </Button>
             </div>
-            {customRules.length > 0 && <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Custom privacy rules">{customRules.map((rule) => <li key={rule.value} className="rounded-full border border-line bg-panel-raised px-2 py-1 text-xs text-ink-secondary">{rule.value}</li>)}</ul>}
-            <p className="mt-2 text-[11px] leading-4 text-ink-muted">Exact phrases are matched case-insensitively and stay on this device.</p>
+            {customRules.length > 0 && (
+              <ul className="mt-2.5 flex flex-wrap gap-1.5" aria-label="Custom privacy rules">
+                {customRules.map((rule) => (
+                  <li
+                    key={rule.value}
+                    className="inline-flex items-center gap-1 rounded-full border border-primary/35 bg-primary-soft px-2.5 py-0.5 text-[11.5px] font-medium text-focus-ring"
+                  >
+                    <span>{rule.value}</span>
+                    <button
+                      type="button"
+                      onClick={() => removeCustomRule(rule.value)}
+                      aria-label={`Remove rule ${rule.value}`}
+                      className="rounded-full p-0.5 hover:bg-primary/20 hover:text-ink"
+                    >
+                      <X className="size-3" aria-hidden="true" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="mt-2 text-[11px] leading-4 text-ink-muted">
+              Exact phrases are matched case-insensitively and stay on this device.
+            </p>
           </fieldset>
+
           <fieldset>
-            <legend className="text-xs font-medium text-ink">Instruction policy</legend>
+            <legend className="text-[12px] font-medium text-ink">Instruction policy</legend>
             <div className="mt-2 flex gap-2">
-              <label htmlFor="privacy-instruction" className="sr-only">Privacy instruction</label>
-              <input id="privacy-instruction" value={instruction} onChange={(event) => setInstruction(event.target.value)} placeholder="Hide names, emails and phone numbers" className="min-w-0 flex-1 rounded-md border border-line bg-app-bg px-3 py-2 text-sm text-ink placeholder:text-ink-muted focus-visible:ring-2 focus-visible:ring-primary" />
-              <Button variant="secondary" onClick={handleInterpretInstruction} disabled={!instruction.trim()}>Interpret</Button>
+              <label htmlFor="privacy-instruction" className="sr-only">
+                Privacy instruction
+              </label>
+              <input
+                id="privacy-instruction"
+                value={instruction}
+                onChange={(event) => setInstruction(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && instruction.trim()) {
+                    event.preventDefault();
+                    handleInterpretInstruction();
+                  }
+                }}
+                placeholder="Hide names, emails and phone numbers"
+                className="h-9 min-w-0 flex-1 rounded-lg border border-line bg-sidebar-bg px-3 text-[13px] text-ink placeholder:text-ink-muted hover:border-[#434c58]"
+              />
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={handleInterpretInstruction}
+                disabled={!instruction.trim()}
+              >
+                Interpret
+              </Button>
             </div>
-            <p className="mt-2 text-[11px] leading-4 text-ink-muted">Uses a deterministic local rules parser. No WebLLM model or cloud AI is enabled.</p>
-            {policyMessage && <p className="mt-2 rounded-md border border-primary/30 bg-primary-soft px-2.5 py-2 text-xs text-ink-secondary" role="status">{policyMessage}</p>}
+            <p className="mt-2 text-[11px] leading-4 text-ink-muted">
+              Uses a deterministic local rules parser. No WebLLM model or cloud AI is enabled.
+            </p>
+            {policyMessage && (
+              <p
+                className="mt-2.5 rounded-lg border border-primary/35 bg-primary-soft px-3 py-2 text-[12px] text-ink-secondary"
+                role="status"
+              >
+                {policyMessage}
+              </p>
+            )}
           </fieldset>
         </div>
       </section>
 
       {showInputPanel && (
         <section
-          className="rounded-md border border-line bg-panel"
+          className="overflow-hidden rounded-xl border border-line bg-panel shadow-[inset_0_1px_0_rgba(255,255,255,0.03)]"
           aria-labelledby="input-heading"
           aria-busy={stage === "scanning"}
         >
-          <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-2.5">
-            <h2 id="input-heading" className="text-sm font-semibold text-ink">
+          <div className="flex items-center justify-between gap-2 border-b border-line bg-panel-raised/60 px-4 py-2.5">
+            <h2 id="input-heading" className="text-[13px] font-semibold text-ink">
               Document text
             </h2>
             <Button
               variant="ghost"
-              leadingIcon={<X className="size-4" />}
+              size="sm"
+              leadingIcon={<X className="size-3.5" aria-hidden="true" />}
               onClick={handleClearInput}
               disabled={inputText.length === 0 || stage === "scanning"}
             >
@@ -355,19 +458,19 @@ export function PrivacyScanWorkspace() {
               onChange={(event) => handleTextChange(event.target.value)}
               placeholder={PLACEHOLDER}
               spellCheck={false}
-              className="min-h-[300px] w-full resize-y rounded-md border border-line bg-app-bg px-3.5 py-3 text-sm leading-6 text-ink placeholder:text-ink-muted"
+              className="min-h-[300px] w-full resize-y rounded-lg border border-line bg-sidebar-bg px-4 py-3 text-[13.5px] leading-6 text-ink placeholder:text-ink-muted hover:border-[#434c58]"
             />
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line-subtle bg-sidebar-bg/50 px-4 py-3">
             <span
               aria-live="polite"
-              className="text-xs text-ink-muted"
+              className="text-[12px] tabular-nums text-ink-muted"
               data-testid="char-count"
             >
               {inputText.length.toLocaleString("en-US")} characters
             </span>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-3">
               {stage === "scanning" && (
                 <span role="status" className="text-[13px] text-ink-secondary">
                   Scanning text…
@@ -375,7 +478,7 @@ export function PrivacyScanWorkspace() {
               )}
               <Button
                 variant="primary"
-                leadingIcon={<ScanSearch className="size-4" />}
+                leadingIcon={<ScanSearch className="size-4" aria-hidden="true" />}
                 onClick={handleScan}
                 disabled={stage === "scanning"}
               >
@@ -387,10 +490,10 @@ export function PrivacyScanWorkspace() {
       )}
 
       {stage === "results" && scanResult && (
-        <div>
+        <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-3">
-              <h2 className="text-[17px] font-semibold text-ink">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-ink">
                 Scan results
               </h2>
               {hasFindings ? (
@@ -400,21 +503,23 @@ export function PrivacyScanWorkspace() {
               ) : (
                 <StatusBadge tone="neutral">No findings</StatusBadge>
               )}
-              <span className="text-xs text-ink-muted">
+              <span className="text-[12px] tabular-nums text-ink-muted">
                 Source: {inputText.length.toLocaleString("en-US")} characters
               </span>
             </div>
             <div className="flex flex-wrap gap-2">
               <Button
                 variant="secondary"
-                leadingIcon={<RefreshCw className="size-4" />}
+                size="sm"
+                leadingIcon={<RefreshCw className="size-3.5" aria-hidden="true" />}
                 onClick={handleScanAgain}
               >
                 Scan again
               </Button>
               <Button
                 variant="danger-ghost"
-                leadingIcon={<Trash2 className="size-4" />}
+                size="sm"
+                leadingIcon={<Trash2 className="size-3.5" aria-hidden="true" />}
                 onClick={handleClear}
               >
                 Clear
@@ -423,48 +528,40 @@ export function PrivacyScanWorkspace() {
           </div>
 
           {scanResult.warnings.length > 0 && (
-            <div className="mt-3">
-              <InlineNotice tone="warning" role="note">
-                {scanResult.warnings.join(" ")}
-              </InlineNotice>
-            </div>
+            <InlineNotice tone="warning" role="note">
+              {scanResult.warnings.join(" ")}
+            </InlineNotice>
           )}
 
           {hasFindings ? (
-            <div className="mt-4 grid gap-4 lg:grid-cols-[1.5fr_1fr]">
+            <div className="grid gap-4 lg:grid-cols-[1.45fr_1fr]">
               <section
-                className="flex min-w-0 flex-col rounded-md border border-line bg-panel"
+                className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-panel shadow-[inset_0_1px_0_rgba(255,255,255,0.03)]"
                 aria-labelledby="original-text-heading"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5">
-                  <h2
-                    id="original-text-heading"
-                    className="text-sm font-semibold text-ink"
-                  >
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-panel-raised/60 px-4 py-2.5">
+                  <h2 id="original-text-heading" className="text-[13px] font-semibold text-ink">
                     Original text
                   </h2>
-                  <div className="flex items-center gap-3 text-[11px] text-ink-muted">
+                  <div className="flex items-center gap-3 text-[11px] font-medium text-ink-muted">
                     <span className="flex items-center gap-1.5">
                       <span
                         aria-hidden="true"
-                        className="inline-block size-2.5 rounded-[2px] bg-primary-soft ring-1 ring-primary/50"
+                        className="inline-block size-2.5 rounded-[3px] border border-primary/50 bg-primary-soft"
                       />
                       EMAIL
                     </span>
                     <span className="flex items-center gap-1.5">
                       <span
                         aria-hidden="true"
-                        className="inline-block size-2.5 rounded-[2px] bg-success-soft ring-1 ring-success/50"
+                        className="inline-block size-2.5 rounded-[3px] border border-success/50 bg-success-soft"
                       />
                       PHONE
                     </span>
                   </div>
                 </div>
-                <div className="min-h-[300px] flex-1 px-4 py-3">
-                  <HighlightedText
-                    sourceText={scanResult.sourceText}
-                    findings={findings}
-                  />
+                <div className="min-h-[320px] flex-1 px-4 py-3.5">
+                  <HighlightedText sourceText={scanResult.sourceText} findings={findings} />
                 </div>
               </section>
 
@@ -479,30 +576,29 @@ export function PrivacyScanWorkspace() {
                 onSelectVisible={handleSelectVisible}
                 onDismiss={handleDismiss}
                 replacementLabels={replacementLabels}
-                onReplacementLabelChange={(category, value) => setReplacementLabels((previous) => ({ ...previous, [category]: value }))}
+                onReplacementLabelChange={(category, value) =>
+                  setReplacementLabels((previous) => ({ ...previous, [category]: value }))
+                }
               />
             </div>
           ) : (
-            <section className="mt-4 rounded-md border border-line bg-panel px-6 py-8 text-center">
-              <h3 className="text-[15px] font-semibold text-ink">
-                No findings detected
-              </h3>
-              <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-ink-secondary">
-                The scan did not find any email addresses or phone numbers in
-                this text. Detection is not exhaustive — please review the
-                content yourself before sharing it.
+            <section className="rounded-xl border border-dashed border-line bg-panel px-6 py-10 text-center">
+              <h3 className="text-[15px] font-semibold text-ink">No findings detected</h3>
+              <p className="mx-auto mt-2 max-w-md text-[13px] leading-6 text-ink-secondary">
+                The scan did not find any email addresses or phone numbers in this text. Detection
+                is not exhaustive — please review the content yourself before sharing it.
               </p>
-              <div className="mt-4 flex justify-center gap-2">
+              <div className="mt-5 flex justify-center gap-2">
                 <Button
                   variant="secondary"
-                  leadingIcon={<RefreshCw className="size-4" />}
+                  leadingIcon={<RefreshCw className="size-4" aria-hidden="true" />}
                   onClick={handleScanAgain}
                 >
                   Edit text
                 </Button>
                 <Button
                   variant="ghost"
-                  leadingIcon={<Trash2 className="size-4" />}
+                  leadingIcon={<Trash2 className="size-4" aria-hidden="true" />}
                   onClick={handleClear}
                 >
                   Clear
@@ -511,19 +607,16 @@ export function PrivacyScanWorkspace() {
             </section>
           )}
 
-          <div className="mt-4">
-            <InlineNotice tone="warning">
-              Findings are <strong className="font-semibold text-ink">not
-              exhaustive</strong>. Detection covers email addresses and phone
-              numbers only and may miss or misclassify text — review every
-              finding and the final output yourself.
-            </InlineNotice>
-          </div>
+          <InlineNotice tone="warning">
+            Findings are <strong className="font-semibold text-ink">not exhaustive</strong>.
+            Detection covers email addresses and phone numbers only and may miss or misclassify
+            text — review every finding and the final output yourself.
+          </InlineNotice>
         </div>
       )}
 
       {stage === "output" && redactionResult && scanResult && (
-        <div>
+        <div className="space-y-4">
           <RedactedOutput
             originalText={scanResult.sourceText}
             result={redactionResult}
@@ -535,13 +628,10 @@ export function PrivacyScanWorkspace() {
             onScanAgain={handleScanAgain}
             onClear={handleClear}
           />
-          <div className="mt-4">
-            <InlineNotice tone="warning">
-              Redaction only affects the findings you selected. Detection is not
-              exhaustive — review the original and redacted text side by side
-              before sharing.
-            </InlineNotice>
-          </div>
+          <InlineNotice tone="warning">
+            Redaction only affects the findings you selected. Detection is not exhaustive — review
+            the original and redacted text side by side before sharing.
+          </InlineNotice>
         </div>
       )}
     </div>

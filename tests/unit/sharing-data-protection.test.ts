@@ -128,14 +128,25 @@ describe("secret handling, logging and rendering", () => {
 });
 
 describe("HTTP security headers", () => {
-  it("sets strict referrer, framing, nosniff and CSP headers without unsafe-eval", () => {
+  it("sets strict referrer, framing, nosniff and CSP headers", () => {
     const config = read("next.config.ts");
     expect(config).toContain('"Referrer-Policy", value: "no-referrer"');
     expect(config).toContain('"X-Content-Type-Options", value: "nosniff"');
     expect(config).toContain('"X-Frame-Options", value: "DENY"');
     expect(config).toContain("Content-Security-Policy");
-    expect(config).toContain("frame-ancestors 'none'");
-    expect(config).toContain("object-src 'none'");
-    expect(config).not.toContain("unsafe-eval");
+    expect(config).toContain("buildContentSecurityPolicy");
+  });
+
+  it("keeps production CSP free of unsafe-eval while allowing Next dev tooling in development", async () => {
+    const { buildContentSecurityPolicy } = await import("../../src/lib/security/csp");
+    const production = buildContentSecurityPolicy(false);
+    const development = buildContentSecurityPolicy(true);
+
+    expect(production).toContain("default-src 'self'");
+    expect(production).toContain("frame-ancestors 'none'");
+    expect(production).toContain("object-src 'none'");
+    expect(production).not.toContain("unsafe-eval");
+    expect(development).toContain("'unsafe-eval'");
+    expect(development).toContain("object-src 'none'");
   });
 });

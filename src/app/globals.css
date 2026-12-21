@@ -1,30 +1,30 @@
 @import "tailwindcss";
 
-/* DPRIV design tokens — exact values from docs/DESIGN_SYSTEM.md */
+/* DPRIV design tokens — dark graphite + electric cobalt, teal & amber (zero purple) */
 :root {
-  --app-bg: #1f2226;
-  --sidebar-bg: #191c20;
-  --panel-bg: #24282d;
-  --panel-raised: #2a2f35;
-  --panel-hover: #30363d;
-  --border: #363d45;
-  --border-subtle: #2d333a;
-  --text-primary: #f2f4f6;
-  --text-secondary: #aeb6bf;
-  /* Lifted from #7f8994 so 13px secondary text clears WCAG AA on panel surfaces. */
-  --text-muted: #9aa3ad;
-  --canvas: #16181b;
+  --canvas: #0f1114;
+  --sidebar-bg: #14171b;
+  --app-bg: #181b20;
+  --panel-bg: #1e2228;
+  --panel-raised: #242931;
+  --panel-hover: #2b313b;
+  --border: #303742;
+  --border-subtle: #242932;
+  --text-primary: #f4f6f8;
+  --text-secondary: #b4bdc7;
+  /* Lifted so 12–13px secondary/muted text clears WCAG AA on panel surfaces. */
+  --text-muted: #98a2ad;
   --primary: #4b8bd8;
-  --primary-hover: #3979c7;
-  --primary-soft: #203953;
+  --primary-hover: #3b7bc8;
+  --primary-soft: #182f49;
   --success: #36a879;
-  --success-soft: #1e3a30;
-  --warning: #d3a04d;
-  --warning-soft: #40331f;
+  --success-soft: #152e24;
+  --warning: #d8a34b;
+  --warning-soft: #332717;
   --danger: #d96666;
-  --danger-soft: #442629;
-  --info: #65a9d6;
-  --focus-ring: #83b7ef;
+  --danger-soft: #3a1f22;
+  --info: #65b2e0;
+  --focus-ring: #86bdf5;
 }
 
 /* Map tokens to Tailwind v4 utilities: bg-panel, text-ink, border-line, ... */
@@ -67,9 +67,24 @@
     font-family: var(--font-sans);
     font-size: 14px;
     line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
-  /* Accessible keyboard focus everywhere */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #343c47 transparent;
+  }
+
+  input[type="text"],
+  input[type="email"],
+  input[type="password"],
+  input[type="search"],
+  select,
+  textarea {
+    caret-color: var(--focus-ring);
+  }
+
   :focus-visible {
     outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
@@ -81,7 +96,7 @@
     input,
     select,
     textarea {
-      transition-property: color, background-color, border-color, opacity, box-shadow;
+      transition-property: color, background-color, border-color, opacity, box-shadow, transform;
       transition-duration: 150ms;
       transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
     }
@@ -96,5 +111,83 @@
       animation-iteration-count: 1 !important;
       scroll-behavior: auto !important;
     }
+  }
+}
+
+/* Architectural subtle grid surface (cobalt-tinted, zero purple) */
+.dpriv-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(134, 189, 245, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(134, 189, 245, 0.055) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+
+.dpriv-dot-bg {
+  background-image: radial-gradient(rgba(148, 163, 184, 0.14) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes dpriv-rise {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes dpriv-scan-sweep {
+    0% {
+      transform: translateY(-100%);
+      opacity: 0;
+    }
+    15% {
+      opacity: 1;
+    }
+    85% {
+      opacity: 1;
+    }
+    100% {
+      transform: translateY(280px);
+      opacity: 0;
+    }
+  }
+
+  @keyframes dpriv-cursor {
+    0%,
+    49% {
+      opacity: 1;
+    }
+    50%,
+    100% {
+      opacity: 0;
+    }
+  }
+
+  .dpriv-rise {
+    animation: dpriv-rise 240ms cubic-bezier(0.2, 0, 0, 1) both;
+  }
+
+  .dpriv-delay-1 {
+    animation-delay: 40ms;
+  }
+
+  .dpriv-delay-2 {
+    animation-delay: 80ms;
+  }
+
+  .dpriv-delay-3 {
+    animation-delay: 120ms;
+  }
+
+  .dpriv-delay-4 {
+    animation-delay: 160ms;
+  }
+
+  .dpriv-scan-sweep {
+    animation: dpriv-scan-sweep 3.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   }
 }
