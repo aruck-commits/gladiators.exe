@@ -61,15 +61,8 @@ This file preserves the product ideas selected or discussed. It is a roadmap, no
 - Passkey/biometric authentication on supported devices.
 
 ### Sharing and collaboration
-- Secure share links.
-- Access restricted to selected verified email addresses.
-- Password-protected links.
-- View/comment/edit/download permissions.
-- Link expiry.
-- Revoke access.
-- Recipient-specific watermark.
-- Document access history.
-- Collaborative editing and comments.
+- **P1-E implemented:** Browser-encrypted share snapshots with independent per-share keys, secret-link fragments, password-protected key wrappers, verified-email restrictions, server-side permissions, expiry, revocation, recipient watermarks, activity history, encrypted comments and optimistic encrypted revisions. Requires configured Supabase; cross-device cloud verification remains outstanding.
+- Real-time collaborative editing remains future work.
 
 ### Product polish
 - Activity timeline covering create/edit/share/delete events.

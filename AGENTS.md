@@ -97,3 +97,16 @@ data keys. Plaintext migration must verify encrypted copies before deleting the 
 backup restore must authenticate and validate records before replacing local data. Browser
 zeroization and deletion cannot be guaranteed and must be documented honestly. No cloud backup,
 authentication, sharing or remote document processing is in scope.
+
+## P1-E secure sharing boundary
+
+When the explicitly requested P1-E milestone is active, preserve P0 through P1-D and use the
+existing document service and vault runtime. Sharing must require an unlocked local vault, create
+an independent random share key per document share, encrypt snapshots in the browser with
+AES-256-GCM and fresh IVs, and keep share keys out of server payloads. Secret-link keys belong in
+URL fragments only; password links use the documented PBKDF2-HMAC-SHA-256 600,000-iteration
+wrapper. Supabase must remain configuration-dependent, use a private bucket and server-side
+authorization/RLS. Never use fake users, fake remote data, plaintext document uploads, or claim
+cross-device verification without configured manual testing. Recipient downloads and screenshots
+cannot be remotely erased or prevented. Stop after P1-E; do not begin future collaboration,
+zero-knowledge, Web3, cloud AI or post-quantum milestones.

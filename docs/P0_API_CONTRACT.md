@@ -288,3 +288,18 @@ titles, content, folder names, versions, trash records and user metadata are not
 indexes. `.dpriv` restore authenticates and validates the archive and requires explicit replacement
 when local data already exists. No remote backup, account recovery or secure-deletion guarantee is
 provided.
+
+## P1-E Secure sharing boundary
+
+Secure sharing is an opt-in cloud integration and does not replace local vault storage. The
+frontend uses `createShare(document, options)` from `@/lib/sharing/client` only when the P1-D vault
+is unlocked. The function snapshots the selected document, encrypts it locally with an independent
+AES-256-GCM share key and submits only ciphertext to the server. Secret-link keys are returned in a
+URL fragment; password mode sends only an encrypted key wrapper and PBKDF2 metadata.
+
+The server routes under `/api/shares` enforce verified account identity, recipient allowlists,
+permissions, expiry, revision conflicts and revocation before returning encrypted objects. The
+recipient viewer decrypts locally. `Shared by Me`, `Shared with Me`, comments, encrypted revisions
+and activity routes are available only with configured Supabase variables. If configuration is
+missing, the UI reports that state and does not fabricate remote records. See
+`docs/P1_E_SECURE_SHARING_REPORT.md` for the schema, threat model and manual verification steps.
