@@ -30,6 +30,22 @@ describe("document management integration", () => {
     const output = await firstService.exportDocument(edited.id, "TXT");
     expect(output.content).toBe("Edited locally");
 
+    const htmlOutput = await firstService.exportDocument(edited.id, "HTML");
+    expect(htmlOutput.filename).toBe("handover.html");
+    expect(htmlOutput.mimeType).toBe("text/html;charset=utf-8");
+    expect(htmlOutput.content).toContain("Edited locally");
+    expect(htmlOutput.content).not.toContain("<script");
+
+    const jsonOutput = await firstService.exportDocument(edited.id, "JSON");
+    const parsedJson = JSON.parse(jsonOutput.content) as {
+      format: string;
+      document: { title: string; content: string; fileType: string };
+    };
+    expect(parsedJson.format).toBe("dpriv-document-export");
+    expect(parsedJson.document.title).toBe("handover");
+    expect(parsedJson.document.content).toBe("Edited locally");
+    expect(parsedJson.document.fileType).toBe("TXT");
+
     const trashed = await firstService.deleteDocument(edited.id, edited.revision);
     expect((await secondService.listDocuments()).some((item) => item.id === trashed.id)).toBe(false);
     await secondService.restoreDocument(trashed.id, trashed.revision);

@@ -9,6 +9,10 @@ import {
   ChevronRight,
   Clock3,
   Download,
+  File,
+  FileCode,
+  FileJson,
+  FileText,
   Heading2,
   History,
   Italic,
@@ -23,7 +27,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { InlineNotice } from "@/components/ui/InlineNotice";
 import { Modal } from "@/components/ui/Modal";
-import type { DocumentRecord, DocumentVersion } from "@/lib/document-service";
+import type { DocumentRecord, DocumentVersion, ExportFormat } from "@/lib/document-service";
 import { formatDocumentDate, getDocumentErrorMessage, getDocumentService } from "./documentService";
 import { ShareDialog } from "@/features/sharing/ShareDialog";
 
@@ -89,6 +93,7 @@ export function DocumentEditor({ documentId }: { documentId: string }) {
   const [restoreVersion, setRestoreVersion] = useState<DocumentVersion | null>(null);
   const [trashOpen, setTrashOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
 
   const load = useCallback(async () => {
     setSaveState("loading");
@@ -203,10 +208,11 @@ export function DocumentEditor({ documentId }: { documentId: string }) {
     }
   };
 
-  const exportText = async () => {
+  const exportText = async (format?: ExportFormat) => {
     if (!document) return;
+    setExportOpen(false);
     try {
-      const output = await service.exportDocument(document.id, document.fileType);
+      const output = await service.exportDocument(document.id, format ?? document.fileType);
       const blob = new Blob([output.content], { type: output.mimeType });
       const url = URL.createObjectURL(blob);
       const anchor = window.document.createElement("a");
@@ -265,11 +271,60 @@ export function DocumentEditor({ documentId }: { documentId: string }) {
           <Button
             variant="secondary"
             size="sm"
-            onClick={() => void exportText()}
-            leadingIcon={<Download className="size-3.5" aria-hidden="true" />}
+            onClick={() => setShareOpen(true)}
+            leadingIcon={<Link2 className="size-3.5" aria-hidden="true" />}
           >
-            Export
+            Share
           </Button>
+          <div className="relative">
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setExportOpen((open) => !open)}
+              aria-haspopup="menu"
+              aria-expanded={exportOpen}
+              leadingIcon={<Download className="size-3.5" aria-hidden="true" />}
+            >
+              Export
+            </Button>
+            {exportOpen && (
+              <>
+                <button
+                  type="button"
+                  aria-hidden="true"
+                  tabIndex={-1}
+                  className="fixed inset-0 z-20 cursor-default"
+                  onClick={() => setExportOpen(false)}
+                />
+                <div
+                  role="menu"
+                  aria-label="Export format"
+                  className="absolute right-0 top-full z-30 mt-1.5 w-44 overflow-hidden rounded-lg border border-line bg-panel py-1 shadow-[0_16px_40px_-16px_rgba(0,0,0,0.7)]"
+                >
+                  {(
+                    [
+                      { format: "MD", label: "Markdown", ext: ".md", Icon: FileText },
+                      { format: "TXT", label: "Plain text", ext: ".txt", Icon: File },
+                      { format: "HTML", label: "Web page", ext: ".html", Icon: FileCode },
+                      { format: "JSON", label: "Data (JSON)", ext: ".json", Icon: FileJson },
+                    ] as const
+                  ).map(({ format, label, ext, Icon }) => (
+                    <button
+                      key={format}
+                      type="button"
+                      role="menuitem"
+                      onClick={() => void exportText(format)}
+                      className="flex w-full items-center gap-2 px-3 py-2 text-left text-[12.5px] font-medium text-ink-secondary hover:bg-panel-hover hover:text-ink"
+                    >
+                      <Icon className="size-3.5 shrink-0 text-ink-muted" aria-hidden="true" />
+                      <span className="flex-1">{label}</span>
+                      <span className="text-[11px] text-ink-muted">{ext}</span>
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
           <Button
             variant="danger-ghost"
             size="sm"

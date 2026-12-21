@@ -1,6 +1,8 @@
 export const SUPPORTED_DOCUMENT_FILE_TYPES = ["TXT", "MD"] as const;
 
 export type DocumentFileType = (typeof SUPPORTED_DOCUMENT_FILE_TYPES)[number];
+/** Formats the editor's export menu can produce, in addition to the native file types. */
+export type ExportFormat = DocumentFileType | "HTML" | "JSON";
 export type DocumentDateField = "createdAt" | "updatedAt";
 
 export interface DocumentRecord {
@@ -73,7 +75,11 @@ export interface DocumentImportSource {
 
 export interface ExportedDocument {
   filename: string;
-  mimeType: "text/plain;charset=utf-8" | "text/markdown;charset=utf-8";
+  mimeType:
+    | "text/plain;charset=utf-8"
+    | "text/markdown;charset=utf-8"
+    | "text/html;charset=utf-8"
+    | "application/json;charset=utf-8";
   content: string;
 }
 

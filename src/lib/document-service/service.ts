@@ -11,6 +11,7 @@ import type {
   DocumentServiceOptions,
   DocumentStorage,
   DocumentVersion,
+  ExportFormat,
   ExportedDocument,
   FolderQuery,
   FolderRecord,
@@ -135,6 +136,112 @@ function titleFromName(name: string): string {
 function safeFilename(title: string): string {
   const normalized = title.replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_").trim();
   return normalized || "document";
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+/**
+ * Minimal, honest rendering for HTML export: headings, list items and
+ * paragraphs only. Content is always escaped text — never injected as HTML.
+ */
+function renderExportBodyHtml(content: string): string {
+  const out: string[] = [];
+  let listOpen = false;
+  const closeList = () => {
+    if (listOpen) {
+      out.push("        </ul>");
+      listOpen = false;
+    }
+  };
+  for (const rawLine of content.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line) {
+      closeList();
+      continue;
+    }
+    if (line.startsWith("### ")) {
+      closeList();
+      out.push(`        <h3>${escapeHtml(line.slice(4))}</h3>`);
+    } else if (line.startsWith("## ")) {
+      closeList();
+      out.push(`        <h2>${escapeHtml(line.slice(3))}</h2>`);
+    } else if (line.startsWith("# ")) {
+      closeList();
+      out.push(`        <h1>${escapeHtml(line.slice(2))}</h1>`);
+    } else if (line.startsWith("- ")) {
+      if (!listOpen) {
+        out.push("        <ul>");
+        listOpen = true;
+      }
+      out.push(`          <li>${escapeHtml(line.slice(2))}</li>`);
+    } else {
+      closeList();
+      out.push(`        <p>${escapeHtml(line)}</p>`);
+    }
+  }
+  closeList();
+  return out.join("\n");
+}
+
+/** Standalone dark-styled HTML page; no external resources, scripts or fonts. */
+function buildHtmlExport(document: DocumentRecord, exportedAt: string): string {
+  const title = escapeHtml(document.title);
+  const body = renderExportBodyHtml(document.content);
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${title}</title>
+<style>
+body{margin:0;background:#111;color:#f2efe8;font:15px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.sheet{max-width:760px;margin:0 auto;padding:48px 20px 64px}
+.meta{margin:0 0 24px;padding-bottom:14px;border-bottom:1px solid #2e2e2e;font-size:12px;color:#918c82}
+h1,h2,h3{color:#fff;line-height:1.25;margin:1.4em 0 .4em}
+h1{font-size:1.55em}h2{font-size:1.3em}h3{font-size:1.12em}
+p,li{margin:.45em 0}
+ul{margin:.45em 0;padding-left:1.4em}
+.foot{margin-top:36px;padding-top:14px;border-top:1px solid #2e2e2e;font-size:11.5px;color:#918c82}
+</style>
+</head>
+<body>
+<div class="sheet">
+<p class="meta">Exported from DPRIV &middot; ${escapeHtml(exportedAt)} &middot; ${escapeHtml(document.fileType)} document</p>
+${body}
+<p class="foot">Processed and exported entirely in your browser — no server received this content.</p>
+</div>
+</body>
+</html>
+`;
+}
+
+/** Machine-readable record export with the full document payload. */
+function buildJsonExport(document: DocumentRecord, exportedAt: string): string {
+  return `${JSON.stringify(
+    {
+      format: "dpriv-document-export",
+      exportedAt,
+      document: {
+        id: document.id,
+        title: document.title,
+        fileType: document.fileType,
+        content: document.content,
+        createdAt: document.createdAt,
+        updatedAt: document.updatedAt,
+        version: document.version,
+        revision: document.revision,
+      },
+    },
+    null,
+    2
+  )}\n`;
 }
 
 function nextId(
@@ -537,16 +644,34 @@ export class DocumentService {
     });
   }
 
-  async exportDocument(id: string, format?: DocumentFileType | "PDF" | "DOCX"): Promise<ExportedDocument> {
+  async exportDocument(
+    id: string,
+    format?: ExportFormat | "PDF" | "DOCX"
+  ): Promise<ExportedDocument> {
     const document = await this.getDocument(id);
     if (!document) throw new DocumentServiceError("DOCUMENT_NOT_FOUND", "Document not found.");
     const selectedFormat = format ?? document.fileType;
     if (selectedFormat === "PDF" || selectedFormat === "DOCX") {
       throw new DocumentServiceError("UNSUPPORTED_FILE_TYPE", `${selectedFormat} export is not supported by the installed libraries.`);
     }
+    const safeTitle = safeFilename(document.title);
+    if (selectedFormat === "HTML") {
+      return {
+        filename: `${safeTitle}.html`,
+        mimeType: "text/html;charset=utf-8",
+        content: buildHtmlExport(document, isoNow(this.now)),
+      };
+    }
+    if (selectedFormat === "JSON") {
+      return {
+        filename: `${safeTitle}.json`,
+        mimeType: "application/json;charset=utf-8",
+        content: buildJsonExport(document, isoNow(this.now)),
+      };
+    }
     const extension = selectedFormat === "MD" ? "md" : "txt";
     return {
-      filename: `${safeFilename(document.title)}.${extension}`,
+      filename: `${safeTitle}.${extension}`,
       mimeType: selectedFormat === "MD" ? "text/markdown;charset=utf-8" : "text/plain;charset=utf-8",
       content: document.content,
     };

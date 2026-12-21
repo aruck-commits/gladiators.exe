@@ -17,6 +17,7 @@ export type {
   DocumentStorage,
   DocumentVersion,
   ExportedDocument,
+  ExportFormat,
   FolderQuery,
   FolderRecord,
   MutableDocumentStorageState,
