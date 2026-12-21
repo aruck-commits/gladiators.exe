@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
+import { AccountPanel } from "@/components/shell/AccountPanel";
 import {
   FileText,
   LayoutDashboard,
@@ -113,15 +114,7 @@ export function Sidebar({ activePath, className = "", onClose, closeControl = fa
       </nav>
 
       <div className="border-t border-line px-3 py-3">
-        <div className="flex items-center gap-2.5 rounded-md px-2 py-2">
-          <span className="flex size-8 items-center justify-center rounded-full border border-line bg-panel-raised text-xs font-semibold text-ink-secondary" aria-hidden="true">L</span>
-          <div className="min-w-0">
-            <p className="truncate text-xs font-medium text-ink">Local workspace</p>
-            <p className="text-[11px] text-ink-muted">No account connected</p>
-          </div>
-        </div>
-        <Link href="/login" className="mt-2 flex min-h-10 items-center justify-center rounded-md border border-line bg-panel-raised px-3 py-2 text-xs font-medium text-ink-secondary hover:bg-panel-hover hover:text-ink">Sign in for sharing</Link>
-        <p className="px-2 pt-2 text-[11px] leading-4 text-ink-muted">Files stay on this device.</p>
+        <AccountPanel />
       </div>
     </aside>
   );
