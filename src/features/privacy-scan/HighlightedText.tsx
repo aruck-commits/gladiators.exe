@@ -1,10 +1,24 @@
 import { getHighlightedSegments } from "@/lib/privacy-engine";
-import type { SensitiveFinding } from "@/lib/privacy-engine";
+import type { FindingCategory, SensitiveFinding } from "@/lib/privacy-engine";
 
-const highlightClasses = {
+const highlightClasses: Record<FindingCategory, string> = {
   EMAIL: "bg-primary-soft text-focus-ring",
   PHONE: "bg-success-soft text-[#7fd0b1]",
-} as const;
+  NAME: "bg-warning-soft text-warning",
+  ADDRESS: "bg-warning-soft text-warning",
+  PAN: "bg-danger-soft text-danger",
+  AADHAAR: "bg-danger-soft text-danger",
+  PASSPORT: "bg-danger-soft text-danger",
+  BANK_ACCOUNT: "bg-warning-soft text-warning",
+  IFSC: "bg-warning-soft text-warning",
+  UPI: "bg-primary-soft text-focus-ring",
+  PASSWORD: "bg-danger-soft text-danger",
+  API_KEY: "bg-danger-soft text-danger",
+  JWT: "bg-danger-soft text-danger",
+  CREDENTIAL: "bg-danger-soft text-danger",
+  CUSTOM_KEYWORD: "bg-primary-soft text-focus-ring",
+  CUSTOM_PHRASE: "bg-primary-soft text-focus-ring",
+};
 
 export interface HighlightedTextProps {
   sourceText: string;

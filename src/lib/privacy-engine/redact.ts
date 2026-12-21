@@ -76,9 +76,16 @@ export function redactText(request: RedactionRequest): RedactionResult {
   const descending = [...selected].sort((a, b) => b.start - a.start || b.end - a.end);
   let redactedText = sourceText;
   for (const finding of descending) {
+    const categoryReplacement = request.replacementLabels?.[finding.category] ?? replacement;
+    if (typeof categoryReplacement !== 'string' || categoryReplacement.length === 0 || categoryReplacement.length > 100) {
+      throw new PrivacyEngineError('INVALID_SELECTION', 'Replacement labels must be short, non-empty strings.');
+    }
     redactedText =
-      redactedText.slice(0, finding.start) + replacement + redactedText.slice(finding.end);
+      redactedText.slice(0, finding.start) + categoryReplacement + redactedText.slice(finding.end);
   }
+  const failedFindingIds = selected
+    .filter((finding) => redactedText.includes(finding.value))
+    .map((finding) => finding.id);
 
   return {
     redactedText,
@@ -86,6 +93,12 @@ export function redactText(request: RedactionRequest): RedactionResult {
     remainingFindings,
     counts: countOccurrences(remainingFindings),
     replacement,
+    replacementLabels: request.replacementLabels,
+    verification: {
+      verified: failedFindingIds.length === 0,
+      checkedFindingIds: selected.map((finding) => finding.id),
+      failedFindingIds,
+    },
   };
 }
 

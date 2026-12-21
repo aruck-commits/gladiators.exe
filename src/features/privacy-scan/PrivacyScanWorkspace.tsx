@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { RefreshCw, ScanSearch, Trash2, X } from "lucide-react";
+import { Filter, RefreshCw, ScanSearch, Trash2, X } from "lucide-react";
 import { redactText, scanText } from "@/lib/privacy-engine";
-import type { RedactionResult, ScanResult } from "@/lib/privacy-engine";
+import { interpretPrivacyInstruction } from "@/lib/privacy-engine";
+import type { FindingCategory, RedactionResult, ScanResult } from "@/lib/privacy-engine";
 import { Button } from "@/components/ui/Button";
 import { InlineNotice } from "@/components/ui/InlineNotice";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -11,6 +12,7 @@ import { FindingsPanel } from "./FindingsPanel";
 import { HighlightedText } from "./HighlightedText";
 import { RedactedOutput, type TransferState } from "./RedactedOutput";
 import { describeEngineError } from "./engineErrors";
+import { consumePrivacyScanDraft } from "./scanHandoff";
 
 type Stage = "input" | "scanning" | "results" | "output";
 
@@ -24,7 +26,7 @@ const PLACEHOLDER =
 
 export function PrivacyScanWorkspace() {
   const [stage, setStage] = useState<Stage>("input");
-  const [inputText, setInputText] = useState("");
+  const [inputText, setInputText] = useState(() => consumePrivacyScanDraft() ?? "");
   const [scanResult, setScanResult] = useState<ScanResult | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [redactionResult, setRedactionResult] = useState<RedactionResult | null>(
@@ -33,6 +35,13 @@ export function PrivacyScanWorkspace() {
   const [notice, setNotice] = useState<Notice | null>(null);
   const [copyState, setCopyState] = useState<TransferState>("idle");
   const [downloadState, setDownloadState] = useState<TransferState>("idle");
+  const [activeCategory, setActiveCategory] = useState<FindingCategory | "ALL">("ALL");
+  const [dismissedIds, setDismissedIds] = useState<string[]>([]);
+  const [replacementLabels, setReplacementLabels] = useState<Partial<Record<FindingCategory, string>>>({});
+  const [customRuleText, setCustomRuleText] = useState("");
+  const [customRules, setCustomRules] = useState<Array<{ value: string; category: "CUSTOM_PHRASE"; caseSensitive?: boolean }>>([]);
+  const [instruction, setInstruction] = useState("");
+  const [policyMessage, setPolicyMessage] = useState<string | null>(null);
 
   const timerRef = useRef<number | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -72,9 +81,11 @@ export function PrivacyScanWorkspace() {
     timerRef.current = window.setTimeout(() => {
       timerRef.current = null;
       try {
-        const result = scanText(inputText);
+        const result = scanText(inputText, { includeAdvanced: true, customRules });
         setScanResult(result);
-        setSelectedIds(result.findings.map((finding) => finding.id));
+        setSelectedIds(result.findings.filter((finding) => finding.confidence === undefined || finding.confidence >= 0.75).map((finding) => finding.id));
+        setDismissedIds([]);
+        setActiveCategory("ALL");
         setRedactionResult(null);
         setStage("results");
       } catch (error) {
@@ -84,7 +95,7 @@ export function PrivacyScanWorkspace() {
         setStage("input");
       }
     }, 0);
-  }, [inputText]);
+  }, [customRules, inputText]);
 
   const handleToggleFinding = useCallback(
     (findingId: string) => {
@@ -118,6 +129,7 @@ export function PrivacyScanWorkspace() {
         sourceText: scanResult.sourceText,
         findings: scanResult.findings,
         selectedFindingIds: selectedIds,
+        replacementLabels,
       });
       setRedactionResult(result);
       setCopyState("idle");
@@ -126,7 +138,41 @@ export function PrivacyScanWorkspace() {
     } catch (error) {
       setNotice({ tone: "danger", message: describeEngineError(error, "redact") });
     }
-  }, [scanResult, selectedIds]);
+  }, [replacementLabels, scanResult, selectedIds]);
+
+  const handleSelectVisible = useCallback((visibleIds: string[]) => {
+    if (!scanResult) return;
+    const ids = scanResult.findings.filter((finding) => activeCategory === "ALL" || finding.category === activeCategory).map((finding) => finding.id);
+    if (visibleIds.length === 0) {
+      setSelectedIds((previous) => previous.filter((id) => !ids.includes(id)));
+    } else {
+      setSelectedIds((previous) => [...new Set([...previous, ...visibleIds])]);
+    }
+  }, [activeCategory, scanResult]);
+
+  const handleDismiss = useCallback((findingId: string) => {
+    setDismissedIds((previous) => [...new Set([...previous, findingId])]);
+    setSelectedIds((previous) => previous.filter((id) => id !== findingId));
+  }, []);
+
+  const handleInterpretInstruction = useCallback(() => {
+    try {
+      const policy = interpretPrivacyInstruction(instruction);
+      setPolicyMessage(policy.explanation);
+      if (scanResult) {
+        setSelectedIds(scanResult.findings.filter((finding) => policy.selectCategories.includes(finding.category) && !policy.excludeCategories.includes(finding.category)).map((finding) => finding.id));
+      }
+    } catch (error) {
+      setPolicyMessage(error instanceof Error ? error.message : "That instruction could not be interpreted.");
+    }
+  }, [instruction, scanResult]);
+
+  const addCustomRule = useCallback(() => {
+    const value = customRuleText.trim();
+    if (!value || value.length > 120) return;
+    setCustomRules((previous) => previous.some((rule) => rule.value.toLowerCase() === value.toLowerCase()) ? previous : [...previous, { value, category: "CUSTOM_PHRASE" }]);
+    setCustomRuleText("");
+  }, [customRuleText]);
 
   const handleScanAgain = useCallback(() => {
     if (timerRef.current !== null) {
@@ -224,6 +270,7 @@ export function PrivacyScanWorkspace() {
 
   const showInputPanel = stage === "input" || stage === "scanning";
   const findings = scanResult?.findings ?? [];
+  const visibleFindings = findings.filter((finding) => !dismissedIds.includes(finding.id));
   const hasFindings = findings.length > 0;
 
   return (
@@ -246,6 +293,36 @@ export function PrivacyScanWorkspace() {
           </InlineNotice>
         </div>
       )}
+
+      <section className="mb-4 rounded-md border border-line bg-panel" aria-labelledby="privacy-controls-heading">
+        <div className="flex items-center gap-2 border-b border-line px-4 py-2.5">
+          <Filter className="size-4 text-primary" aria-hidden="true" />
+          <h2 id="privacy-controls-heading" className="text-sm font-semibold text-ink">Detection controls</h2>
+          <span className="text-xs text-ink-muted">Local rules · manual review required</span>
+        </div>
+        <div className="grid gap-4 p-4 lg:grid-cols-[1fr_1fr]">
+          <fieldset>
+            <legend className="text-xs font-medium text-ink">Custom information</legend>
+            <div className="mt-2 flex gap-2">
+              <label htmlFor="custom-privacy-rule" className="sr-only">Custom phrase or keyword</label>
+              <input id="custom-privacy-rule" value={customRuleText} onChange={(event) => setCustomRuleText(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); addCustomRule(); } }} placeholder="e.g. Project Falcon" maxLength={120} className="min-w-0 flex-1 rounded-md border border-line bg-app-bg px-3 py-2 text-sm text-ink placeholder:text-ink-muted focus-visible:ring-2 focus-visible:ring-primary" />
+              <Button variant="secondary" onClick={addCustomRule} disabled={!customRuleText.trim()}>Add rule</Button>
+            </div>
+            {customRules.length > 0 && <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Custom privacy rules">{customRules.map((rule) => <li key={rule.value} className="rounded-full border border-line bg-panel-raised px-2 py-1 text-xs text-ink-secondary">{rule.value}</li>)}</ul>}
+            <p className="mt-2 text-[11px] leading-4 text-ink-muted">Exact phrases are matched case-insensitively and stay on this device.</p>
+          </fieldset>
+          <fieldset>
+            <legend className="text-xs font-medium text-ink">Instruction policy</legend>
+            <div className="mt-2 flex gap-2">
+              <label htmlFor="privacy-instruction" className="sr-only">Privacy instruction</label>
+              <input id="privacy-instruction" value={instruction} onChange={(event) => setInstruction(event.target.value)} placeholder="Hide names, emails and phone numbers" className="min-w-0 flex-1 rounded-md border border-line bg-app-bg px-3 py-2 text-sm text-ink placeholder:text-ink-muted focus-visible:ring-2 focus-visible:ring-primary" />
+              <Button variant="secondary" onClick={handleInterpretInstruction} disabled={!instruction.trim()}>Interpret</Button>
+            </div>
+            <p className="mt-2 text-[11px] leading-4 text-ink-muted">Uses a deterministic local rules parser. No WebLLM model or cloud AI is enabled.</p>
+            {policyMessage && <p className="mt-2 rounded-md border border-primary/30 bg-primary-soft px-2.5 py-2 text-xs text-ink-secondary" role="status">{policyMessage}</p>}
+          </fieldset>
+        </div>
+      </section>
 
       {showInputPanel && (
         <section
@@ -392,11 +469,17 @@ export function PrivacyScanWorkspace() {
               </section>
 
               <FindingsPanel
-                findings={findings}
+                findings={visibleFindings}
                 counts={scanResult.counts}
                 selectedIds={selectedIds}
                 onToggle={handleToggleFinding}
                 onRedact={handleRedact}
+                activeCategory={activeCategory}
+                onCategoryChange={setActiveCategory}
+                onSelectVisible={handleSelectVisible}
+                onDismiss={handleDismiss}
+                replacementLabels={replacementLabels}
+                onReplacementLabelChange={(category, value) => setReplacementLabels((previous) => ({ ...previous, [category]: value }))}
               />
             </div>
           ) : (

@@ -5,6 +5,7 @@ const KNOWN_CODES: readonly string[] = [
   "INPUT_TOO_LARGE",
   "INVALID_FINDING",
   "INVALID_SELECTION",
+  "INVALID_RULE",
   "OVERLAPPING_FINDINGS",
   "SOURCE_MISMATCH",
 ];
@@ -40,6 +41,8 @@ export function describeEngineError(
       return "The scan results no longer match the original text. Use “Scan again” to run a fresh scan.";
     case "INVALID_SELECTION":
       return "Your current selection is no longer valid. Review the findings and try again.";
+    case "INVALID_RULE":
+      return "A custom privacy rule is invalid. Use a non-empty phrase up to 120 characters.";
     default:
       return action === "scan"
         ? "Something went wrong while scanning. Your text was not changed — please try again."

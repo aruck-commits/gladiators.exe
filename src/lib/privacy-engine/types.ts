@@ -6,7 +6,38 @@
  * engine can be imported and unit-tested in isolation.
  */
 
-export type FindingCategory = 'EMAIL' | 'PHONE';
+export type FindingCategory =
+  | 'EMAIL'
+  | 'PHONE'
+  | 'NAME'
+  | 'ADDRESS'
+  | 'PAN'
+  | 'AADHAAR'
+  | 'PASSPORT'
+  | 'BANK_ACCOUNT'
+  | 'IFSC'
+  | 'UPI'
+  | 'PASSWORD'
+  | 'API_KEY'
+  | 'JWT'
+  | 'CREDENTIAL'
+  | 'CUSTOM_KEYWORD'
+  | 'CUSTOM_PHRASE';
+
+export type DetectionMethod = 'REGEX' | 'CONTEXT' | 'CUSTOM' | 'LOCAL_NLP';
+export type ReviewStatus = 'unreviewed' | 'approved' | 'dismissed';
+
+export interface CustomPrivacyRule {
+  value: string;
+  category?: 'CUSTOM_KEYWORD' | 'CUSTOM_PHRASE';
+  caseSensitive?: boolean;
+  wholeWord?: boolean;
+}
+
+export interface PrivacyScanOptions {
+  includeAdvanced?: boolean;
+  customRules?: CustomPrivacyRule[];
+}
 
 export interface SensitiveFinding {
   /** Deterministic per-occurrence identifier (never derived from the value itself). */
@@ -18,13 +49,16 @@ export interface SensitiveFinding {
   start: number;
   /** UTF-16 code unit offset, exclusive. */
   end: number;
-  detector: 'REGEX';
+  detector: DetectionMethod;
+  confidence?: number;
+  reviewStatus?: ReviewStatus;
+  pageNumber?: number;
 }
 
-export interface CategoryCounts {
+export type CategoryCounts = Record<string, number> & {
   EMAIL: number;
   PHONE: number;
-}
+};
 
 export interface ScanResult {
   sourceText: string;
@@ -39,6 +73,7 @@ export interface RedactionRequest {
   selectedFindingIds: string[];
   /** Defaults to exactly `[REDACTED]`. */
   replacement?: string;
+  replacementLabels?: Partial<Record<FindingCategory, string>>;
 }
 
 export interface RedactionResult {
@@ -47,6 +82,12 @@ export interface RedactionResult {
   remainingFindings: SensitiveFinding[];
   counts: CategoryCounts;
   replacement: string;
+  replacementLabels?: Partial<Record<FindingCategory, string>>;
+  verification: {
+    verified: boolean;
+    checkedFindingIds: string[];
+    failedFindingIds: string[];
+  };
 }
 
 export type PrivacyEngineErrorCode =
@@ -54,6 +95,7 @@ export type PrivacyEngineErrorCode =
   | 'INPUT_TOO_LARGE'
   | 'INVALID_FINDING'
   | 'INVALID_SELECTION'
+  | 'INVALID_RULE'
   | 'OVERLAPPING_FINDINGS'
   | 'SOURCE_MISMATCH';
 

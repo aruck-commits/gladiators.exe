@@ -79,11 +79,16 @@ export function RedactedOutput({
         <StatusBadge tone={remainingCount > 0 ? "warning" : "neutral"}>
           {remainingCount} still in text
         </StatusBadge>
+        <StatusBadge tone={result.verification?.verified === false ? "warning" : "success"}>
+          {result.verification?.verified === false ? "Review output" : "Output checked"}
+        </StatusBadge>
         <span className="text-xs text-ink-muted">
           EMAIL: {redactedEmails} redacted · {remainingEmails} remaining — PHONE:{" "}
           {redactedPhones} redacted · {remainingPhones} remaining
         </span>
       </div>
+
+      {result.verification?.verified === false && <div className="mt-3"><InlineNotice tone="warning">Some selected values still appear in the output. Review the comparison before using it.</InlineNotice></div>}
 
       {remainingCount > 0 && (
         <div className="mt-3">

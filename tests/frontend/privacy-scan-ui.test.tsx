@@ -42,12 +42,12 @@ const COUNTS = { EMAIL: 2, PHONE: 1 };
 function highlightedSegments(
   sourceText: string,
   findings: SensitiveFinding[]
-): Array<{ text: string; findingId?: string; category?: "EMAIL" | "PHONE" }> {
+): Array<{ text: string; findingId?: string; category?: SensitiveFinding["category"] }> {
   const sorted = [...findings].sort((a, b) => a.start - b.start);
   const segments: Array<{
     text: string;
     findingId?: string;
-    category?: "EMAIL" | "PHONE";
+  category?: SensitiveFinding["category"];
   }> = [];
   let position = 0;
   for (const finding of sorted) {
