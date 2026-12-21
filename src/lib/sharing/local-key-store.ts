@@ -42,3 +42,11 @@ export async function loadOwnerShareKey(shareId: string): Promise<CryptoKey | nu
   const value = await decryptJson<{ rawKey: string }>(vaultRuntime.getActiveKey(), stored.encryptedKey);
   return importWorkingDataKey(decodeBase64Url(value.rawKey));
 }
+
+/** Raw share-key bytes for rebuilding a secret link. Requires an unlocked vault. */
+export async function loadOwnerShareKeyBytes(shareId: string): Promise<Uint8Array | null> {
+  const stored = await read(shareId);
+  if (!stored) return null;
+  const value = await decryptJson<{ rawKey: string }>(vaultRuntime.getActiveKey(), stored.encryptedKey);
+  return decodeBase64Url(value.rawKey);
+}

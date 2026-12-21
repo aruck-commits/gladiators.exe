@@ -1,6 +1,6 @@
 import type { DocumentRecord } from "@/lib/document-service";
 import { vaultRuntime } from "@/lib/vault";
-import { loadOwnerShareKey, storeOwnerShareKey } from "./local-key-store";
+import { loadOwnerShareKey, loadOwnerShareKeyBytes, storeOwnerShareKey } from "./local-key-store";
 import { createEncryptedShareSnapshot, shareKeyFragment, wrapShareKeyForPassword } from "./share-crypto";
 import type { ShareCreationInput, SharePermission, ShareSummary } from "./types";
 
@@ -61,4 +61,11 @@ export async function loadOwnerKey(shareId: string): Promise<CryptoKey> {
   const key = await loadOwnerShareKey(shareId);
   if (!key) throw new Error("This browser does not have the local share key. The share must be recreated from the owner device.");
   return key;
+}
+
+/** Raw share-key bytes used to rebuild a complete secret link (fragment only). */
+export async function loadOwnerRawShareKey(shareId: string): Promise<Uint8Array> {
+  const rawKey = await loadOwnerShareKeyBytes(shareId);
+  if (!rawKey) throw new Error("This browser does not have the local share key. The share must be recreated from the owner device.");
+  return rawKey;
 }
