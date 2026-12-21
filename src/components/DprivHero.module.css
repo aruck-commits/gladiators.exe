@@ -6,20 +6,22 @@
   --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
     "Liberation Mono", monospace;
 
+  --k: min(1vw, 1.78svh);
+
   background: var(--cream);
   color: var(--black);
   width: 100%;
-  height: 165svh;
+  height: 100svh;
+  min-height: 540px;
   position: relative;
   font-family: Arial, Helvetica, sans-serif;
 }
 
 .stage {
-  position: sticky;
-  top: 0;
+  position: relative;
   width: 100%;
-  height: 100svh;
-  min-height: 640px;
+  height: 100%;
+  min-height: 0;
   overflow: hidden;
   background: var(--cream);
   isolation: isolate;
@@ -51,11 +53,11 @@
 .ruleFile {
   position: absolute;
   left: 45.3%;
-  top: 57.5%;
-  height: 21%;
+  top: 53.4%;
+  height: 28%;
   width: 1px;
   background: rgba(17, 17, 17, 0.5);
-  z-index: 8;
+  z-index: 2;
 }
 
 .ruleFile::before {
@@ -110,7 +112,7 @@
   position: relative;
   z-index: 20;
   width: 54%;
-  padding: clamp(46px, 7.6vh, 88px) 0 0 7.4%;
+  padding: clamp(28px, 6.8svh, 76px) 0 0 7.4%;
   box-sizing: border-box;
 }
 
@@ -122,7 +124,7 @@
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.2em;
-  margin: 0 0 clamp(18px, 3vh, 30px);
+  margin: 0 0 clamp(10px, 2.6svh, 26px);
   white-space: nowrap;
 }
 
@@ -137,7 +139,7 @@
 
 .copy h1 {
   margin: 0;
-  font-size: clamp(54px, min(7.3vw, 11.4vh), 112px);
+  font-size: clamp(44px, min(7.3vw, 11.2svh), 110px);
   line-height: 0.88;
   font-weight: 900;
   letter-spacing: -0.055em;
@@ -155,9 +157,9 @@
 }
 
 .description {
-  margin: clamp(18px, 2.9vh, 28px) 0 0;
+  margin: clamp(12px, 2.4svh, 24px) 0 0;
   font-family: var(--mono);
-  font-size: clamp(13px, 1.08vw, 17px);
+  font-size: clamp(12px, min(1.08vw, 1.9svh), 17px);
   line-height: 1.6;
   max-width: 31ch;
   letter-spacing: 0.01em;
@@ -166,16 +168,16 @@
 .buttons {
   display: flex;
   gap: 17px;
-  margin-top: clamp(20px, 3.2vh, 32px);
+  margin-top: clamp(14px, 2.8svh, 28px);
 }
 
 .primaryButton,
 .secondaryButton {
   display: inline-flex;
   align-items: center;
-  gap: 20px;
-  padding: 16px 24px;
-  font-size: 14px;
+  gap: clamp(12px, 1.4vw, 20px);
+  padding: clamp(11px, 1.7svh, 16px) clamp(18px, 1.8vw, 24px);
+  font-size: clamp(12.5px, 1vw, 14px);
   font-weight: 700;
   line-height: 1.2;
   text-decoration: none;
@@ -233,9 +235,9 @@
 .blueSide {
   position: absolute;
   left: 0;
-  top: 53.5%;
+  top: 50%;
   width: 5.4%;
-  height: 21%;
+  height: 16.5%;
   background: var(--blue);
   z-index: 1;
   transform: translate3d(
@@ -250,7 +252,7 @@
   position: absolute;
   left: 60.8%;
   top: clamp(14px, 3.4vh, 36px);
-  width: min(24.6vw, 42vh);
+  width: min(24.6vw, 40svh);
   aspect-ratio: 1;
   border-radius: 50%;
   background: var(--orange);
@@ -270,7 +272,7 @@
 .faceEye {
   left: 41.6%;
   top: 17.2%;
-  width: 28.4%;
+  width: calc(var(--k) * 28.4);
   z-index: 3;
   transform: translate3d(var(--portrait-x, 0px), var(--portrait-y, 0px), 0)
     rotate(var(--portrait-r, 0deg));
@@ -281,7 +283,7 @@
 .faceGrain {
   left: 57%;
   top: 49.2%;
-  width: 10.6%;
+  width: calc(var(--k) * 10.6);
   z-index: 2;
   transform: translate3d(var(--grain-x, 0px), var(--grain-y, 0px), 0);
   will-change: transform;
@@ -290,7 +292,7 @@
 .faceCheek {
   left: 63.3%;
   top: 55.4%;
-  width: 5.1%;
+  width: calc(var(--k) * 5.1);
   z-index: 2;
   transform: translate3d(
     calc(var(--grain-x, 0px) * 0.65),
@@ -303,7 +305,7 @@
 .faceLips {
   left: 69.4%;
   top: 58.3%;
-  width: 17.8%;
+  width: calc(var(--k) * 17.8);
   z-index: 6;
   transform: translate3d(var(--lips-x, 0px), var(--lips-y, 0px), 0);
   will-change: transform;
@@ -353,7 +355,7 @@
 .fileMeta {
   position: absolute;
   left: 47.1%;
-  top: 61.5%;
+  top: 56.5%;
   z-index: 7;
   font-family: var(--mono);
   font-size: clamp(10px, 0.82vw, 13px);
@@ -424,10 +426,10 @@
 .brandLockup {
   position: absolute;
   left: -1.6%;
-  bottom: -5.3vw;
+  bottom: 2svh;
   z-index: 4;
   pointer-events: none;
-  font-size: clamp(120px, 26vw, 548px);
+  font-size: clamp(110px, min(25.5vw, 40svh), 540px);
   line-height: 0.72;
   transform: translate3d(0, var(--word-y, 0px), 0);
   will-change: transform;
@@ -449,7 +451,7 @@
   right: 0;
   top: 0.02em;
   width: 0.255em;
-  height: 0.64em;
+  height: 0.72em;
   background: var(--blue);
   clip-path: polygon(0 0, 100% 0, 0 100%);
 }
@@ -460,11 +462,11 @@
   .copy {
     width: 60%;
     padding-left: 5.5%;
-    padding-top: clamp(40px, 6vh, 64px);
+    padding-top: clamp(28px, 6svh, 64px);
   }
 
   .copy h1 {
-    font-size: clamp(50px, min(8vw, 10vh), 86px);
+    font-size: clamp(42px, min(8vw, 10.5svh), 86px);
   }
 
   .description {
@@ -477,8 +479,8 @@
 
   .ruleFile {
     left: 38.5%;
-    top: 60%;
-    height: 20%;
+    top: 54.5%;
+    height: 24%;
   }
 
   .crossOne {
@@ -548,7 +550,7 @@
 
   .fileMeta {
     left: 41%;
-    top: 62%;
+    top: 56%;
   }
 
   .sideLabel {
@@ -578,21 +580,14 @@
 
   .brandLockup {
     left: -1.8%;
-    bottom: -2.4vw;
-    font-size: 26vw;
+    bottom: 2svh;
+    font-size: clamp(96px, min(26vw, 38svh), 420px);
   }
 }
 
 /* MOBILE */
 
 @media (max-width: 700px) {
-  .hero {
-    height: 142svh;
-  }
-
-  .stage {
-    min-height: 620px;
-  }
 
   .topRule {
     top: 18px;
@@ -706,7 +701,7 @@
 
   .redactRows {
     left: 6%;
-    top: 80.5%;
+    top: 79%;
     column-gap: 6px;
     row-gap: 8px;
     font-size: 9.5px;
@@ -730,15 +725,15 @@
 
   .fileMeta {
     left: 50%;
-    top: 80.5%;
+    top: 79%;
     font-size: 8.5px;
     line-height: 1.95;
   }
 
   .brandLockup {
     left: -1.4%;
-    bottom: -1.2vw;
-    font-size: 30.5vw;
+    bottom: 2svh;
+    font-size: clamp(96px, 30.5vw, 220px);
     transform: translate3d(0, calc(var(--word-y, 0px) * 0.3), 0);
   }
 

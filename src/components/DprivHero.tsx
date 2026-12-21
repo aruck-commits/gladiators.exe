@@ -1,102 +1,11 @@
-"use client";
-
-import { useEffect, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import styles from "./DprivHero.module.css";
 
 export default function DprivHero() {
-  const sectionRef = useRef<HTMLElement>(null);
-  const stageRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const section = sectionRef.current;
-    const stage = stageRef.current;
-
-    if (!section || !stage) return;
-
-    const reducedMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
-    );
-
-    let frame = 0;
-
-    const lerp = (start: number, end: number, progress: number) =>
-      start + (end - start) * progress;
-
-    const update = () => {
-      frame = 0;
-
-      if (reducedMotion.matches) return;
-
-      const rect = section.getBoundingClientRect();
-      const travel = Math.max(1, rect.height - window.innerHeight);
-
-      const rawProgress = Math.max(
-        0,
-        Math.min(1, -rect.top / travel)
-      );
-
-      // Smooth acceleration and deceleration
-      const p = rawProgress * rawProgress * (3 - 2 * rawProgress);
-
-      const set = (name: string, value: string) =>
-        stage.style.setProperty(name, value);
-
-      // Eye collage drifts down and left
-      set("--portrait-x", `${lerp(0, -110, p)}px`);
-      set("--portrait-y", `${lerp(0, 80, p)}px`);
-      set("--portrait-r", `${lerp(0, -5, p)}deg`);
-
-      // Lips fragment drifts up and left into the eye's original space
-      set("--lips-x", `${lerp(0, -80, p)}px`);
-      set("--lips-y", `${lerp(0, -58, p)}px`);
-
-      // Grain fragments follow with a lighter offset
-      set("--grain-x", `${lerp(0, 68, p)}px`);
-      set("--grain-y", `${lerp(0, -46, p)}px`);
-
-      // Redaction rows slide away from the face
-      set("--redact-x", `${lerp(0, -58, p)}px`);
-      set("--redact-y", `${lerp(0, 46, p)}px`);
-
-      // Geometric elements shift independently
-      set("--circle-x", `${lerp(0, -88, p)}px`);
-      set("--circle-y", `${lerp(0, 34, p)}px`);
-
-      set("--blue-x", `${lerp(0, 48, p)}px`);
-      set("--blue-y", `${lerp(0, -34, p)}px`);
-
-      set("--word-y", `${lerp(0, -48, p)}px`);
-    };
-
-    const requestUpdate = () => {
-      if (!frame) frame = requestAnimationFrame(update);
-    };
-
-    if (!reducedMotion.matches) {
-      window.addEventListener("scroll", requestUpdate, {
-        passive: true,
-      });
-      window.addEventListener("resize", requestUpdate);
-    }
-
-    update();
-
-    return () => {
-      window.removeEventListener("scroll", requestUpdate);
-      window.removeEventListener("resize", requestUpdate);
-      cancelAnimationFrame(frame);
-    };
-  }, []);
-
   return (
-    <section
-      ref={sectionRef}
-      className={styles.hero}
-      aria-labelledby="dpriv-hero-title"
-    >
-      <div ref={stageRef} className={styles.stage}>
+    <section className={styles.hero} aria-labelledby="dpriv-hero-title">
+      <div className={styles.stage}>
         {/* EDITORIAL RULES AND ACCENTS */}
         <div className={styles.topRule} aria-hidden="true" />
         <div className={styles.ruleRight} aria-hidden="true" />
