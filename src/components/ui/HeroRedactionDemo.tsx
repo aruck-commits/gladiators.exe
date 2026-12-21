@@ -1,7 +1,7 @@
 import { Check, ChevronsLeftRight, Paperclip } from "lucide-react";
 
 const docBody = "text-[11.5px] leading-[1.75] text-ink-secondary sm:text-[12.5px]";
-const markClass = "rounded-[3px] bg-[#f7d58a] px-1 py-px font-medium text-ink";
+const markClass = "rounded-[3px] bg-warning/30 px-1 py-px font-medium text-ink";
 
 function RedactionBar({ width }: { width: string }) {
   return (
@@ -29,14 +29,14 @@ export function HeroRedactionDemo() {
         {/* Original sheet */}
         <div
           aria-hidden="true"
-          className="relative rounded-[12px] border border-[#e3d3b5] bg-[#fffaf0] px-5 pb-9 pt-10 shadow-[0_20px_45px_-24px_rgba(52,36,12,0.5)] sm:-rotate-[1.4deg] sm:px-7 sm:pb-10 sm:pt-12"
+          className="relative rounded-[12px] border border-line bg-panel-raised px-5 pb-9 pt-10 shadow-[0_20px_45px_-24px_rgba(0,0,0,0.6)] sm:-rotate-[1.4deg] sm:px-7 sm:pb-10 sm:pt-12"
         >
           {/* Binder clip */}
           <span className="absolute -top-4 left-7 inline-flex items-center sm:left-10">
-            <Paperclip className="size-8 -rotate-12 text-accent drop-shadow-[0_2px_2px_rgba(52,36,12,0.25)]" strokeWidth={2.4} />
+            <Paperclip className="size-8 -rotate-12 text-accent drop-shadow-[0_2px_2px_rgba(0,0,0,0.45)]" strokeWidth={2.4} />
           </span>
 
-          <span className="inline-flex items-center rounded-md border border-[#e6d6b8] bg-[#f4e8d2] px-2.5 py-1 text-[11px] font-semibold tracking-[0.01em] text-ink-secondary">
+          <span className="inline-flex items-center rounded-md border border-line-subtle bg-panel px-2.5 py-1 text-[11px] font-semibold tracking-[0.01em] text-ink-secondary">
             Original
           </span>
 
@@ -75,9 +75,9 @@ export function HeroRedactionDemo() {
         {/* Redacted sheet */}
         <div
           aria-hidden="true"
-          className="relative rounded-[12px] border border-[#e3d3b5] bg-[#fffaf0] px-5 pb-9 pt-10 shadow-[0_24px_50px_-24px_rgba(52,36,12,0.55)] sm:-ml-5 sm:translate-y-4 sm:rotate-[1.3deg] sm:px-7 sm:pb-10 sm:pt-12"
+          className="relative rounded-[12px] border border-line bg-panel-raised px-5 pb-9 pt-10 shadow-[0_24px_50px_-24px_rgba(0,0,0,0.65)] sm:-ml-5 sm:translate-y-4 sm:rotate-[1.3deg] sm:px-7 sm:pb-10 sm:pt-12"
         >
-          <span className="inline-flex items-center gap-1.5 rounded-md bg-primary px-2.5 py-1 text-[11px] font-semibold text-white shadow-[0_6px_16px_-8px_rgba(28,63,148,0.8)]">
+          <span className="inline-flex items-center gap-1.5 rounded-md bg-primary px-2.5 py-1 text-[11px] font-semibold text-white shadow-[0_6px_16px_-8px_rgba(23,23,245,0.6)]">
             <Check className="size-3.5" strokeWidth={2.6} />
             Redacted
           </span>
@@ -109,7 +109,7 @@ export function HeroRedactionDemo() {
         {/* Center connector */}
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-1/2 z-10 hidden size-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-panel text-ink shadow-[0_10px_24px_-10px_rgba(52,36,12,0.45)] sm:inline-flex"
+          className="pointer-events-none absolute left-1/2 top-1/2 z-10 hidden size-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-panel text-ink shadow-[0_10px_24px_-10px_rgba(0,0,0,0.6)] sm:inline-flex"
         >
           <ChevronsLeftRight className="size-4.5" />
         </span>

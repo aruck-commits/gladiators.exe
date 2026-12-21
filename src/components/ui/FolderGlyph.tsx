@@ -29,22 +29,17 @@ export function FolderGlyph({ color = "blue", className = "size-10" }: { color?:
   );
 }
 
-/** DPRIV shield-check brand mark (navy tile, cream shield, orange check). */
+/** DPRIV eye brand mark — user-supplied artwork tile, white square with blue/orange eye. */
 export function BrandMark({ className = "size-8" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 32 32" fill="none" aria-hidden="true" className={className}>
-      <rect width="32" height="32" rx="9" fill="#1c3f94" />
-      <path
-        d="M16 6.5L24.5 9.9V15.9C24.5 20.9 20.9 25 16 26.4C11.1 25 7.5 20.9 7.5 15.9V9.9L16 6.5Z"
-        fill="#fffdf8"
-      />
-      <path
-        d="M12.2 16.1L14.8 18.7L20 13"
-        stroke="#e4571c"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
+    // eslint-disable-next-line @next/next/no-img-element -- tiny fixed asset, no optimizer needed
+    <img
+      src="/logo-64.png"
+      alt=""
+      aria-hidden="true"
+      width={64}
+      height={64}
+      className={`${className} rounded-[22%] object-cover`}
+    />
   );
 }

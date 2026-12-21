@@ -65,22 +65,22 @@ export default function OverviewPage() {
       {/* Editorial hero */}
       <section
         aria-labelledby="overview-hero-heading"
-        className="relative isolate overflow-hidden rounded-[28px] border border-line bg-[#f6ecd9] shadow-[0_22px_55px_-28px_rgba(52,36,12,0.45)]"
+        className="relative isolate overflow-hidden rounded-[28px] border border-line bg-panel shadow-[0_22px_55px_-28px_rgba(0,0,0,0.6)]"
       >
         {/* Corner shapes and paper grain — purely decorative, kept clear of copy */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
           <div className="dpriv-grid-bg absolute inset-0 opacity-50" />
           <div className="absolute -left-16 -top-20 size-44 rounded-br-full bg-primary" />
-          <div className="absolute -right-14 -top-20 size-44 rounded-bl-full bg-[#efd39d]" />
+          <div className="absolute -right-14 -top-20 size-44 rounded-bl-full bg-warning/25" />
           <div className="absolute -right-20 top-[44%] size-64 rounded-full bg-accent/90" />
-          <div className="absolute -bottom-24 -left-14 size-56 rounded-full bg-[#e3d3b2]" />
+          <div className="absolute -bottom-24 -left-14 size-56 rounded-full bg-primary/15" />
           <div className="absolute bottom-8 left-[38%] size-24 rounded-full bg-primary/10 blur-2xl" />
         </div>
 
         <div className="relative px-6 pb-10 pt-6 sm:px-10 sm:pb-12 sm:pt-8 lg:px-14">
           {/* Floating quick-nav pill */}
           <nav aria-label="Quick navigation" className="flex justify-center">
-            <div className="inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full border border-line bg-panel/95 p-1.5 shadow-[0_10px_28px_-14px_rgba(52,36,12,0.45)] backdrop-blur">
+            <div className="inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full border border-line bg-panel/95 p-1.5 shadow-[0_10px_28px_-14px_rgba(0,0,0,0.6)] backdrop-blur">
               <span aria-hidden="true" className="flex shrink-0 items-center gap-1 pl-2 pr-2.5">
                 <span className="size-1.5 rounded-full bg-accent" />
                 <span className="size-1.5 rounded-full bg-primary" />

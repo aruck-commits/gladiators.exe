@@ -65,7 +65,7 @@ function WorkspaceShell({ pathname, children }: { pathname: string; children: Re
 
   return (
     <div className="dpriv-dot-bg h-dvh overflow-hidden p-0 text-ink sm:p-2.5 lg:p-3">
-      <div className="dpriv-paper flex h-full overflow-hidden border-line sm:rounded-[22px] sm:border sm:shadow-[0_2px_6px_rgba(52,36,12,0.08),0_30px_70px_-24px_rgba(52,36,12,0.38)]">
+      <div className="dpriv-paper flex h-full overflow-hidden border-line sm:rounded-[22px] sm:border sm:shadow-[0_2px_6px_rgba(0,0,0,0.35),0_30px_70px_-24px_rgba(0,0,0,0.65)]">
         <div className="hidden h-full shrink-0 lg:block">
           <Sidebar activePath={pathname} />
         </div>
@@ -75,7 +75,7 @@ function WorkspaceShell({ pathname, children }: { pathname: string; children: Re
             <button
               type="button"
               aria-label="Dismiss navigation"
-              className="absolute inset-0 cursor-default bg-[#101f47]/45 backdrop-blur-[2px]"
+              className="absolute inset-0 cursor-default bg-black/60 backdrop-blur-[2px]"
               onClick={() => setDrawerOpen(false)}
             />
             <div className="absolute inset-y-0 left-0">
@@ -83,7 +83,7 @@ function WorkspaceShell({ pathname, children }: { pathname: string; children: Re
                 activePath={pathname}
                 onClose={() => setDrawerOpen(false)}
                 closeControl
-                className="h-full shadow-[0_24px_60px_rgba(52,36,12,0.32)]"
+                className="h-full shadow-[0_24px_60px_rgba(0,0,0,0.55)]"
               />
             </div>
           </div>
@@ -98,7 +98,7 @@ function WorkspaceShell({ pathname, children }: { pathname: string; children: Re
             }
           />
           <main className="min-h-0 min-w-0 flex-1 overflow-y-auto px-4 py-5 md:px-7 md:py-6">
-            {children}
+            <div key={pathname} className="dpriv-page-in">{children}</div>
           </main>
         </div>
       </div>

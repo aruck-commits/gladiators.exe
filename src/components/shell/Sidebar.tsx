@@ -118,7 +118,7 @@ export function Sidebar({ activePath, className = "", onClose, closeControl = fa
                         aria-current={active ? "page" : undefined}
                         className={`relative flex min-h-9 items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[13px] ${
                           active
-                            ? "bg-primary-soft font-semibold text-ink shadow-[inset_0_0_0_1px_rgba(28,63,148,0.14)]"
+                            ? "bg-primary-soft font-semibold text-ink shadow-[inset_0_0_0_1px_rgba(74,74,255,0.28)]"
                             : "font-medium text-ink-secondary hover:bg-panel-hover/70 hover:text-ink"
                         }`}
                       >

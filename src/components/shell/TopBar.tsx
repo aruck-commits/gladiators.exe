@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronRight, LockKeyhole, LockOpen, Menu, ShieldCheck } from "lucide-react";
+import { ChevronRight, LockKeyhole, LockOpen, Menu } from "lucide-react";
 
 export type TopBarVaultState = "unconfigured" | "locked" | "unlocked";
 
@@ -73,8 +73,11 @@ export function TopBar({ pathname, onMenuClick, vaultState = "unconfigured" }: T
             Vault locked
           </Link>
         )}
-        <div className="hidden items-center gap-1.5 rounded-full border border-line bg-panel px-3 py-1.5 text-[12px] font-medium text-ink-secondary sm:inline-flex">
-          <ShieldCheck className="size-3.5 text-success" aria-hidden="true" />
+        <div className="hidden items-center gap-2 rounded-full border border-line bg-panel px-3 py-1.5 text-[12px] font-medium text-ink-secondary sm:inline-flex">
+          <span className="relative flex size-2" aria-hidden="true">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-50 motion-reduce:hidden" />
+            <span className="relative inline-flex size-2 rounded-full bg-success" />
+          </span>
           Local device workspace
         </div>
       </div>
