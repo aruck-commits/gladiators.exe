@@ -30,7 +30,7 @@ describe("Workspace overview screen", () => {
     render(<OverviewPage />);
 
     expect(screen.getByRole("heading", { name: /How the P0 privacy scan works/ })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: /Available now \(P0\)/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Available now/ })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /Planned later/ })).toBeInTheDocument();
     expect(screen.getByText(/not exhaustive/i)).toBeInTheDocument();
     expect(screen.getByText(/Nothing is uploaded|nothing is uploaded|no server receives your text/i)).toBeInTheDocument();

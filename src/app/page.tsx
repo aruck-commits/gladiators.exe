@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, ScanSearch, ShieldCheck } from "lucide-react";
+import { ArrowRight, FileText, ScanSearch, ShieldCheck } from "lucide-react";
 import { InlineNotice } from "@/components/ui/InlineNotice";
 
 const steps = [
@@ -25,10 +25,8 @@ const p0Included = [
 ];
 
 const p0Planned = [
-  "Document library and folders",
-  "OCR and digitization",
-  "Encrypted vault",
   "Sharing and collaboration",
+  "Cloud backup and synchronization",
 ];
 
 export default function OverviewPage() {
@@ -40,19 +38,22 @@ export default function OverviewPage() {
           Your documents, your privacy
         </h1>
         <p className="mt-2 max-w-2xl text-[15px] leading-6 text-ink-secondary">
-          DPRIV prepares documents for safe sharing. In this first release you
-          can scan pasted text for email addresses and phone numbers, decide
-          which findings to hide, and export redacted text — processed entirely
-          on your device.
+          DPRIV prepares documents for safe sharing. Create and edit local TXT
+          or Markdown documents, then scan pasted text for email addresses and
+          phone numbers — processed entirely on your device.
         </p>
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <Link
-            href="/privacy-scan"
+            href="/documents"
             className="inline-flex items-center justify-center gap-2 rounded-md border border-transparent bg-primary px-4 py-2.5 text-sm font-semibold text-[#12171c] transition-colors hover:bg-primary-hover"
           >
+            <FileText className="size-4" aria-hidden="true" />
+            Open documents
+            <ArrowRight className="size-4" aria-hidden="true" />
+          </Link>
+          <Link href="/privacy-scan" className="inline-flex items-center justify-center gap-2 rounded-md border border-line bg-panel-raised px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-panel-hover">
             <ScanSearch className="size-4" aria-hidden="true" />
             New privacy scan
-            <ArrowRight className="size-4" aria-hidden="true" />
           </Link>
           <span className="inline-flex items-center gap-1.5 text-xs text-ink-muted">
             <ShieldCheck className="size-3.5 text-success" aria-hidden="true" />
@@ -85,10 +86,12 @@ export default function OverviewPage() {
         </ol>
       </section>
 
-      <section className="grid gap-4 md:grid-cols-2" aria-label="P0 scope">
+      <section className="grid gap-4 md:grid-cols-2" aria-label="Available scope">
         <div className="rounded-md border border-line bg-panel p-4">
-          <h2 className="text-sm font-semibold text-ink">Available now (P0)</h2>
+          <h2 className="text-sm font-semibold text-ink">Available now</h2>
           <ul className="mt-2 space-y-1.5 text-[13px] text-ink-secondary">
+            <li className="flex items-center gap-2"><span aria-hidden="true" className="size-1.5 rounded-full bg-success" />Local document library and folders</li>
+            <li className="flex items-center gap-2"><span aria-hidden="true" className="size-1.5 rounded-full bg-success" />TXT and Markdown editing</li>
             {p0Included.map((item) => (
               <li key={item} className="flex items-center gap-2">
                 <span
@@ -101,9 +104,7 @@ export default function OverviewPage() {
           </ul>
         </div>
         <div className="rounded-md border border-line bg-panel p-4">
-          <h2 className="text-sm font-semibold text-ink">
-            Planned later — not in P0
-          </h2>
+          <h2 className="text-sm font-semibold text-ink">Planned later</h2>
           <ul className="mt-2 space-y-1.5 text-[13px] text-ink-muted">
             {p0Planned.map((item) => (
               <li key={item} className="flex items-center gap-2">
