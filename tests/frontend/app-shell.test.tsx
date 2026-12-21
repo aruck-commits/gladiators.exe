@@ -32,7 +32,7 @@ describe("Sidebar", () => {
     render(<Sidebar activePath="/" />);
     const nav = screen.getByRole("navigation", { name: "Workspace" });
     const links = within(nav).getAllByRole("link");
-    expect(links.map((link) => link.getAttribute("href"))).toEqual(["/", "/documents", "/privacy-scan", "/scan-and-digitize", "/sharing", "/shared-with-me", "/vault", "/trash"]);
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(["/overview", "/documents", "/privacy-scan", "/scan-and-digitize", "/sharing", "/shared-with-me", "/vault", "/trash"]);
   });
 
   it("marks the active destination with aria-current", () => {

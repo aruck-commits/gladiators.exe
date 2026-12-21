@@ -31,7 +31,7 @@ const navGroups: NavGroup[] = [
   {
     label: "Workspace",
     items: [
-      { label: "Overview", href: "/", icon: LayoutDashboard, implemented: true },
+      { label: "Overview", href: "/overview", icon: LayoutDashboard, implemented: true },
       { label: "Documents", href: "/documents", icon: FileText, implemented: true },
     ],
   },

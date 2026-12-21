@@ -8,9 +8,22 @@ import { useVaultSnapshot } from "@/features/vault/useVaultSnapshot";
 import { vaultRuntime, vaultService } from "@/lib/vault";
 import { VAULT_AUTO_LOCK_MS } from "@/lib/vault/types";
 
-/** Shared shell: fixed sidebar on desktop, drawer on narrow screens, slim top bar. */
+/**
+ * Root shell switch: the public landing page at "/" renders bare, while every
+ * workspace route gets the shared sidebar, top bar and vault auto-lock.
+ */
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+
+  if (pathname === "/") {
+    return <>{children}</>;
+  }
+
+  return <WorkspaceShell pathname={pathname}>{children}</WorkspaceShell>;
+}
+
+/** Shared shell: fixed sidebar on desktop, drawer on narrow screens, slim top bar. */
+function WorkspaceShell({ pathname, children }: { pathname: string; children: ReactNode }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [lastPath, setLastPath] = useState(pathname);
   const vault = useVaultSnapshot();

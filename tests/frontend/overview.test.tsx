@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
-import OverviewPage from "@/app/page";
+import OverviewPage from "@/app/overview/page";
 
 vi.mock("next/link", () => ({
   default: (props: {
@@ -34,7 +34,7 @@ describe("Workspace overview screen", () => {
 
     const quickNav = screen.getByRole("navigation", { name: "Quick navigation" });
     const expected = [
-      ["Overview", "/"],
+      ["Overview", "/overview"],
       ["Documents", "/documents"],
       ["Scan", "/privacy-scan"],
       ["Vault", "/vault"],
