@@ -86,3 +86,14 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## P1-D local vault boundary
+
+When an explicitly requested encrypted-vault milestone is active, preserve the existing
+document-service API and route all document persistence through its runtime storage adapter.
+Use Web Crypto AES-256-GCM with fresh IVs and authenticated additional data; use a maintained
+password KDF with documented parameters; never persist raw passwords, recovery keys or working
+data keys. Plaintext migration must verify encrypted copies before deleting the old state, and
+backup restore must authenticate and validate records before replacing local data. Browser
+zeroization and deletion cannot be guaranteed and must be documented honestly. No cloud backup,
+authentication, sharing or remote document processing is in scope.
