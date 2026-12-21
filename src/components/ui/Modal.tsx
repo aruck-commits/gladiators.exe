@@ -31,7 +31,7 @@ export function Modal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="presentation">
       <button type="button" aria-label="Dismiss dialog" className="absolute inset-0 cursor-default bg-black/70" onClick={onClose} />
-      <section role="dialog" aria-modal="true" aria-labelledby={titleId} className={`relative z-10 w-full ${size === "lg" ? "max-w-lg" : "max-w-md"} rounded-xl border border-line bg-panel shadow-xl`}>
+      <section role="dialog" aria-modal="true" aria-labelledby={titleId} className={`dialog-in relative z-10 w-full ${size === "lg" ? "max-w-lg" : "max-w-md"} rounded-xl border border-line bg-panel shadow-xl`}>
         <header className="flex items-start justify-between gap-3 px-5 pb-2 pt-4">
           <h2 id={titleId} className="text-[15px] font-semibold text-ink">{title}</h2>
           <button type="button" onClick={onClose} aria-label="Close dialog" className="rounded-md p-2 text-ink-muted transition-colors hover:bg-panel-hover hover:text-ink">

@@ -44,7 +44,7 @@ export default function OverviewPage() {
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <Link
             href="/documents"
-            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-transparent bg-primary px-4 py-2 text-sm font-semibold text-[#12171c] hover:bg-primary-hover"
+            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-transparent bg-primary px-4 py-2 text-sm font-semibold text-[#12171c] shadow-sm shadow-black/25 hover:bg-primary-hover"
           >
             <FileText className="size-4" aria-hidden="true" />
             Open documents
