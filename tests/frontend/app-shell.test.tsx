@@ -32,7 +32,7 @@ describe("Sidebar", () => {
     render(<Sidebar activePath="/" />);
     const nav = screen.getByRole("navigation", { name: "Workspace" });
     const links = within(nav).getAllByRole("link");
-    expect(links.map((link) => link.getAttribute("href"))).toEqual(["/", "/documents", "/privacy-scan", "/scan-and-digitize", "/vault", "/trash"]);
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(["/", "/documents", "/privacy-scan", "/scan-and-digitize", "/sharing", "/shared-with-me", "/vault", "/trash"]);
   });
 
   it("marks the active destination with aria-current", () => {
@@ -52,7 +52,7 @@ describe("Sidebar", () => {
     const laterButtons = within(nav)
       .getAllByRole("button")
       .filter((button) => button.textContent?.includes("Later"));
-    expect(laterButtons).toHaveLength(2);
+    expect(laterButtons).toHaveLength(1);
     for (const button of laterButtons) {
       expect(button).toBeDisabled();
       expect(button).toHaveAttribute("aria-disabled", "true");
@@ -60,10 +60,7 @@ describe("Sidebar", () => {
     const labels = laterButtons.map((button) =>
       (button.textContent ?? "").replace("Later", "").trim()
     );
-    expect(labels).toEqual([
-      "Shared with Me",
-      "Settings",
-    ]);
+    expect(labels).toEqual(["Settings"]);
   });
 });
 
