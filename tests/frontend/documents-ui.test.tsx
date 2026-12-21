@@ -107,4 +107,50 @@ describe("P1-A document UI", () => {
     await waitFor(() => expect(screen.getByText("Trash is empty")).toBeInTheDocument());
     expect((await service.getDocument(created.id))?.deletedAt).toBeNull();
   });
+
+  it("exports through the format menu in markdown, text, HTML and JSON", async () => {
+    const service = mocks.service!;
+    const created = await service.createDocument({
+      title: "Quarterly report",
+      content: "# Heading\n- item one",
+      fileType: "MD",
+    });
+    const user = userEvent.setup();
+    const blobTypes: string[] = [];
+    const originalCreateObjectUrl = URL.createObjectURL;
+    const originalRevokeObjectUrl = URL.revokeObjectURL;
+    URL.createObjectURL = vi.fn((blob: Blob) => {
+      blobTypes.push(blob.type);
+      return "blob:mock-url";
+    }) as typeof URL.createObjectURL;
+    URL.revokeObjectURL = vi.fn() as typeof URL.revokeObjectURL;
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    try {
+      render(<DocumentEditor documentId={created.id} />);
+      await screen.findByLabelText("Document content");
+
+      await user.click(screen.getByRole("button", { name: "Export" }));
+      const menu = screen.getByRole("menu", { name: "Export format" });
+      const items = within(menu).getAllByRole("menuitem");
+      expect(items.map((item) => item.textContent)).toEqual([
+        "Markdown.md",
+        "Plain text.txt",
+        "Web page.html",
+        "Data (JSON).json",
+      ]);
+
+      await user.click(within(menu).getByRole("menuitem", { name: /Web page/ }));
+      await waitFor(() => expect(blobTypes).toContain("text/html;charset=utf-8"));
+      expect(screen.queryByRole("menu", { name: "Export format" })).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: "Export" }));
+      const reopened = screen.getByRole("menu", { name: "Export format" });
+      await user.click(within(reopened).getByRole("menuitem", { name: /Data \(JSON\)/ }));
+      await waitFor(() => expect(blobTypes).toContain("application/json;charset=utf-8"));
+    } finally {
+      URL.createObjectURL = originalCreateObjectUrl;
+      URL.revokeObjectURL = originalRevokeObjectUrl;
+      clickSpy.mockRestore();
+    }
+  });
 });
