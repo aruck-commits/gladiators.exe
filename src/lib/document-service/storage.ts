@@ -8,13 +8,14 @@ import type {
 } from "./types";
 
 export const DATABASE_NAME = "dpriv-document-management";
-export const DATABASE_VERSION = 2;
+export const DATABASE_VERSION = 3;
 export const STATE_STORE = "state";
 export const STATE_KEY = "root";
 export const VAULT_STORE = "vault";
 export const VAULT_KEY = "metadata";
 export const ENCRYPTED_STORE = "encrypted";
 export const ENCRYPTED_KEY = "root";
+export const SHARE_KEY_STORE = "shareKeys";
 
 interface PersistedState {
   documents: DocumentRecord[];
@@ -110,7 +111,7 @@ export function openDocumentDatabase(): Promise<IDBDatabase> {
         )
       );
     request.onupgradeneeded = () => {
-      for (const storeName of [STATE_STORE, VAULT_STORE, ENCRYPTED_STORE]) {
+      for (const storeName of [STATE_STORE, VAULT_STORE, ENCRYPTED_STORE, SHARE_KEY_STORE]) {
         if (!request.result.objectStoreNames.contains(storeName)) request.result.createObjectStore(storeName);
       }
     };

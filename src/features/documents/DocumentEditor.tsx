@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Check, ChevronRight, Clock3, Download, History, LoaderCircle, RotateCcw, Trash2 } from "lucide-react";
+import { ArrowLeft, Check, ChevronRight, Clock3, Download, History, Link2, LoaderCircle, RotateCcw, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { InlineNotice } from "@/components/ui/InlineNotice";
 import { Modal } from "@/components/ui/Modal";
 import type { DocumentRecord, DocumentVersion } from "@/lib/document-service";
 import { formatDocumentDate, getDocumentErrorMessage, getDocumentService } from "./documentService";
+import { ShareDialog } from "@/features/sharing/ShareDialog";
 
 type SaveState = "loading" | "saved" | "saving" | "error";
 
@@ -45,6 +46,7 @@ export function DocumentEditor({ documentId }: { documentId: string }) {
   const [showVersions, setShowVersions] = useState(false);
   const [restoreVersion, setRestoreVersion] = useState<DocumentVersion | null>(null);
   const [trashOpen, setTrashOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
 
   const load = useCallback(async () => {
     setSaveState("loading");
@@ -174,7 +176,7 @@ export function DocumentEditor({ documentId }: { documentId: string }) {
     <div className="mx-auto max-w-6xl">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
         <div className="flex min-w-0 items-center gap-2 text-sm"><Link href="/documents" className="inline-flex items-center gap-1.5 text-ink-secondary hover:text-ink"><ArrowLeft className="size-4" aria-hidden="true" />Documents</Link><ChevronRight className="size-3.5 text-ink-muted" aria-hidden="true" /><span className="truncate font-medium text-ink">{document.title}</span></div>
-        <div className="flex items-center gap-3"><SaveStatus state={saveState} /><Button variant="secondary" onClick={() => void exportText()} leadingIcon={<Download className="size-4" aria-hidden="true" />}>Export</Button><Button variant="danger-ghost" onClick={() => setTrashOpen(true)} leadingIcon={<Trash2 className="size-4" aria-hidden="true" />}>Trash</Button></div>
+        <div className="flex items-center gap-3"><SaveStatus state={saveState} /><Button variant="secondary" onClick={() => setShareOpen(true)} leadingIcon={<Link2 className="size-4" aria-hidden="true" />}>Share</Button><Button variant="secondary" onClick={() => void exportText()} leadingIcon={<Download className="size-4" aria-hidden="true" />}>Export</Button><Button variant="danger-ghost" onClick={() => setTrashOpen(true)} leadingIcon={<Trash2 className="size-4" aria-hidden="true" />}>Trash</Button></div>
       </div>
 
       {error && <div className="mt-4"><InlineNotice tone="danger" role="alert">{error}<button type="button" className="ml-2 font-semibold underline" onClick={() => void load()}>Reload document</button></InlineNotice></div>}
@@ -196,6 +198,7 @@ export function DocumentEditor({ documentId }: { documentId: string }) {
       <Modal open={showVersions} title="Version history" onClose={() => setShowVersions(false)} size="lg"><div className="space-y-2">{versions.length === 0 ? <p className="py-6 text-center text-sm text-ink-secondary">No saved versions yet.</p> : versions.map((version) => <div key={version.id} className="flex items-center justify-between gap-3 rounded-md border border-line bg-panel-raised px-3 py-3"><div className="min-w-0"><p className="text-sm font-medium text-ink">Version {version.version}</p><p className="mt-1 truncate text-xs text-ink-muted">{formatDocumentDate(version.createdAt)} · {version.content.length} characters</p></div><Button variant="secondary" onClick={() => setRestoreVersion(version)} leadingIcon={<RotateCcw className="size-4" aria-hidden="true" />}>Restore</Button></div>)}</div></Modal>
       <Modal open={restoreVersion !== null} title="Restore this version?" onClose={() => setRestoreVersion(null)}><p className="text-sm leading-6 text-ink-secondary">Version {restoreVersion?.version} will become the current document content. Your current content stays in version history.</p><div className="mt-5 flex justify-end gap-2"><Button variant="ghost" onClick={() => setRestoreVersion(null)}>Cancel</Button><Button variant="primary" onClick={() => void restore()}>Restore version</Button></div></Modal>
       <Modal open={trashOpen} title="Move document to Trash?" onClose={() => setTrashOpen(false)}><p className="text-sm leading-6 text-ink-secondary">“{document.title}” will leave the active document list. You can restore it from Trash.</p><div className="mt-5 flex justify-end gap-2"><Button variant="ghost" onClick={() => setTrashOpen(false)}>Cancel</Button><Button variant="danger-ghost" onClick={() => void moveToTrash()}>Move to Trash</Button></div></Modal>
+      <ShareDialog document={document} open={shareOpen} onClose={() => setShareOpen(false)} />
     </div>
   );
 }

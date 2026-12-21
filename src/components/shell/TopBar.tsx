@@ -11,6 +11,10 @@ function currentLabels(pathname: string): { section: string; current: string } {
   if (pathname.startsWith("/documents")) return { section: "Workspace", current: "Documents" };
   if (pathname.startsWith("/trash")) return { section: "Storage", current: "Trash" };
   if (pathname.startsWith("/vault")) return { section: "Storage", current: "Vault" };
+  if (pathname.startsWith("/shared-with-me")) return { section: "Sharing", current: "Shared with Me" };
+  if (pathname.startsWith("/sharing")) return { section: "Sharing", current: pathname.startsWith("/sharing/activity") ? "Activity" : "Shared by Me" };
+  if (pathname.startsWith("/shared/")) return { section: "Sharing", current: "Shared document" };
+  if (pathname.startsWith("/login")) return { section: "Sharing", current: "Account" };
   return { section: "Workspace", current: "Overview" };
 }
 

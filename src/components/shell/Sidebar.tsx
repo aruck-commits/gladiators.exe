@@ -39,7 +39,10 @@ const navGroups: NavGroup[] = [
       { label: "Scan & Digitize", href: "/scan-and-digitize", icon: ScanLine, implemented: true },
     ],
   },
-  { label: "Sharing", items: [{ label: "Shared with Me", icon: Users }] },
+  { label: "Sharing", items: [
+    { label: "Shared by Me", href: "/sharing", icon: Users, implemented: true },
+    { label: "Shared with Me", href: "/shared-with-me", icon: Users, implemented: true },
+  ] },
   {
     label: "Storage",
     items: [
@@ -117,6 +120,7 @@ export function Sidebar({ activePath, className = "", onClose, closeControl = fa
             <p className="text-[11px] text-ink-muted">No account connected</p>
           </div>
         </div>
+        <Link href="/login" className="mt-2 flex min-h-10 items-center justify-center rounded-md border border-line bg-panel-raised px-3 py-2 text-xs font-medium text-ink-secondary hover:bg-panel-hover hover:text-ink">Sign in for sharing</Link>
         <p className="px-2 pt-2 text-[11px] leading-4 text-ink-muted">Files stay on this device.</p>
       </div>
     </aside>
