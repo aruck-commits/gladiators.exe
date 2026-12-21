@@ -7,6 +7,7 @@
     "Liberation Mono", monospace;
 
   --k: min(1vw, 1.78svh);
+  --brand-font: clamp(110px, min(25.5vw, 40svh), 540px);
 
   background: var(--cream);
   color: var(--black);
@@ -294,11 +295,7 @@
   top: 55.4%;
   width: calc(var(--k) * 5.1);
   z-index: 2;
-  transform: translate3d(
-    calc(var(--grain-x, 0px) * 0.65),
-    calc(var(--grain-y, 0px) * 0.65),
-    0
-  );
+  transform: translate3d(var(--cheek-x, 0px), var(--cheek-y, 0px), 0);
   will-change: transform;
 }
 
@@ -307,7 +304,9 @@
   top: 58.3%;
   width: calc(var(--k) * 17.8);
   z-index: 6;
-  transform: translate3d(var(--lips-x, 0px), var(--lips-y, 0px), 0);
+  transform: translate3d(var(--lips-x, 0px), var(--lips-y, 0px), 0)
+    rotate(var(--lips-r, 0deg));
+  transform-origin: 45% 45%;
   will-change: transform;
 }
 
@@ -421,6 +420,37 @@
   background: rgba(17, 17, 17, 0.6);
 }
 
+/* PRIVACY SCAN EMBLEM */
+
+.scanBadge {
+  /* Right edge of the wordmark = -1.6vw + 3.145em at the brand font size. */
+  --wr: calc(-1.6vw + (3.145 * var(--brand-font)));
+  --badge-w: min(
+    14vw,
+    24svh,
+    300px,
+    max(0px, calc(89.7vw - (3.145 * var(--brand-font)) - 20px))
+  );
+
+  position: absolute;
+  /* Sits just under the lips tile, clear of its puzzle swing. */
+  top: calc(
+    58.3svh + (10.73 * min(1vw, 1.78svh)) + clamp(18px, 3.2svh, 36px)
+  );
+  /* Centered in the empty bay between the wordmark and the right rule. */
+  left: calc(0.5 * (var(--wr) + 88.6vw) - 0.5 * var(--badge-w));
+  z-index: 5;
+  width: var(--badge-w);
+}
+
+/* Ultrawide viewports: bay opens up between the wordmark and the lips tile,
+   so center the emblem inside that pocket instead. */
+@media (min-width: 1051px) and (min-aspect-ratio: 13/6) {
+  .scanBadge {
+    left: calc(0.5 * (var(--wr) + 69.4vw) - 0.5 * var(--badge-w));
+  }
+}
+
 /* OVERSIZED BRAND WORDMARK */
 
 .brandLockup {
@@ -429,7 +459,7 @@
   bottom: 2svh;
   z-index: 4;
   pointer-events: none;
-  font-size: clamp(110px, min(25.5vw, 40svh), 540px);
+  font-size: var(--brand-font);
   line-height: 0.72;
   transform: translate3d(0, var(--word-y, 0px), 0);
   will-change: transform;
@@ -456,9 +486,19 @@
   clip-path: polygon(0 0, 100% 0, 0 100%);
 }
 
+@media (min-width: 1051px) and (max-aspect-ratio: 3/2) {
+  .scanBadge {
+    display: none;
+  }
+}
+
 /* TABLET */
 
 @media (max-width: 1050px) {
+  .scanBadge {
+    display: none;
+  }
+
   .copy {
     width: 60%;
     padding-left: 5.5%;
@@ -582,6 +622,20 @@
     left: -1.8%;
     bottom: 2svh;
     font-size: clamp(96px, min(26vw, 38svh), 420px);
+  }
+}
+
+/* TABLET PORTRAIT: tuck the scan emblem under the lips */
+
+@media (min-width: 701px) and (max-width: 1050px) and (max-aspect-ratio: 5/7) {
+  .scanBadge {
+    display: block;
+    left: 62.5%;
+    right: auto;
+    top: 65%;
+    bottom: auto;
+    width: 23%;
+    max-width: 210px;
   }
 }
 
@@ -748,10 +802,11 @@
 
   .faceLips {
     transform: translate3d(
-      calc(var(--lips-x, 0px) * 0.55),
-      calc(var(--lips-y, 0px) * 0.35),
-      0
-    );
+        calc(var(--lips-x, 0px) * 0.55),
+        calc(var(--lips-y, 0px) * 0.35),
+        0
+      )
+      rotate(calc(var(--lips-r, 0deg) * 0.5));
   }
 
   .faceGrain {
@@ -764,8 +819,8 @@
 
   .faceCheek {
     transform: translate3d(
-      calc(var(--grain-x, 0px) * 0.26),
-      calc(var(--grain-y, 0px) * 0.16),
+      calc(var(--cheek-x, 0px) * 0.7),
+      calc(var(--cheek-y, 0px) * 0.6),
       0
     );
   }

@@ -1,0 +1,107 @@
+.badge {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.caption {
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
+    "Liberation Mono", monospace;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 2.3px;
+}
+
+.iris {
+  animation: irisLook 6.4s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+  will-change: transform;
+}
+
+.rays {
+  transform-box: view-box;
+  transform-origin: 168px 82px;
+  animation: raysBreathe 7.2s ease-in-out infinite;
+}
+
+.beam {
+  animation: beamSweep 4.8s cubic-bezier(0.5, 0, 0.25, 1) infinite;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.blip {
+  animation: blip 2.4s ease-in-out infinite;
+}
+
+@keyframes irisLook {
+  0%,
+  10% {
+    transform: translateX(0);
+  }
+  30% {
+    transform: translateX(-5px);
+  }
+  55% {
+    transform: translateX(4.5px);
+  }
+  76% {
+    transform: translateX(-1.5px);
+  }
+  92%,
+  100% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes raysBreathe {
+  0%,
+  100% {
+    transform: rotate(-2deg);
+  }
+  50% {
+    transform: rotate(2deg);
+  }
+}
+
+@keyframes beamSweep {
+  0% {
+    transform: translateX(0);
+    opacity: 0;
+  }
+  8% {
+    opacity: 0.9;
+  }
+  46% {
+    transform: translateX(230px);
+    opacity: 0.9;
+  }
+  54%,
+  100% {
+    transform: translateX(230px);
+    opacity: 0;
+  }
+}
+
+@keyframes blip {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .iris,
+  .rays,
+  .beam,
+  .blip {
+    animation: none;
+  }
+
+  .beam {
+    opacity: 0;
+  }
+}
