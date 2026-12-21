@@ -69,10 +69,43 @@
     line-height: 1.5;
   }
 
+  /* Text selection matches the restrained cobalt accent */
+  ::selection {
+    background: var(--primary-soft);
+    color: var(--text-primary);
+  }
+
   /* Accessible keyboard focus everywhere */
   :focus-visible {
     outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
+  }
+
+  /* Slim dark scrollbars that match the graphite surfaces */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background: var(--border);
+    background-clip: content-box;
+    border: 2px solid transparent;
+    border-radius: 999px;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: var(--panel-hover);
+    background-clip: content-box;
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -80,7 +113,8 @@
     button,
     input,
     select,
-    textarea {
+    textarea,
+    tr {
       transition-property: color, background-color, border-color, opacity, box-shadow;
       transition-duration: 150ms;
       transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
@@ -96,5 +130,21 @@
       animation-iteration-count: 1 !important;
       scroll-behavior: auto !important;
     }
+  }
+}
+
+/* Restrained dialog entrance (150 ms); disabled by the reduced-motion rule above. */
+.dialog-in {
+  animation: dialog-in 150ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }

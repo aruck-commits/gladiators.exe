@@ -91,8 +91,8 @@ export function Sidebar({ activePath, className = "", onClose, closeControl = fa
                   const active = isActive(item.href, activePath);
                   return (
                     <li key={item.label}>
-                      <Link href={item.href} aria-current={active ? "page" : undefined} className={`flex min-h-10 items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] ${active ? "bg-panel-raised font-medium text-ink" : "text-ink-secondary hover:bg-panel-hover hover:text-ink"}`}>
-                        <Icon className="size-4 shrink-0" aria-hidden="true" />
+                      <Link href={item.href} aria-current={active ? "page" : undefined} className={`flex min-h-10 items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] ${active ? "bg-primary-soft font-medium text-ink" : "text-ink-secondary hover:bg-panel-hover hover:text-ink"}`}>
+                        <Icon className={`size-4 shrink-0 ${active ? "text-primary" : ""}`} aria-hidden="true" />
                         <span>{item.label}</span>
                       </Link>
                     </li>

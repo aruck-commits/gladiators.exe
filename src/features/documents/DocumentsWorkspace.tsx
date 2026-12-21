@@ -35,7 +35,7 @@ function DocumentIcon({ fileType }: { fileType: DocumentFileType }) {
   return <span className={`flex size-8 items-center justify-center rounded-lg bg-panel-raised ${tone}`}><FileText className="size-4" aria-hidden="true" /><span className="sr-only">{fileType}</span></span>;
 }
 
-const fieldClass = "h-10 rounded-lg border border-line bg-sidebar-bg px-3 text-[13px] text-ink";
+const fieldClass = "h-10 rounded-md border border-line bg-app-bg px-3 text-[13px] text-ink placeholder:text-ink-muted";
 
 export function DocumentsWorkspace() {
   const router = useRouter();

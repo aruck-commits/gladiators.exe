@@ -4,7 +4,7 @@ type ButtonVariant = "primary" | "secondary" | "ghost" | "danger-ghost";
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    "bg-primary text-[#12171c] hover:bg-primary-hover border border-transparent font-semibold",
+    "bg-primary text-[#12171c] hover:bg-primary-hover border border-transparent font-semibold shadow-sm shadow-black/25",
   secondary:
     "bg-panel-raised text-ink border border-line hover:bg-panel-hover",
   ghost: "bg-transparent text-ink-secondary border border-transparent hover:bg-panel-hover hover:text-ink",
