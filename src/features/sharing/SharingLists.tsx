@@ -213,7 +213,7 @@ export function SharedByMeWorkspace() {
           </p>
           <Link
             href="/documents"
-            className="mt-4 inline-flex min-h-10 items-center rounded-lg border border-primary/80 bg-primary px-4 py-2 text-[13px] font-semibold text-[#0f141a] shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] hover:bg-primary-hover"
+            className="mt-4 inline-flex min-h-10 items-center rounded-lg border border-primary/80 bg-primary px-4 py-2 text-[13px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] hover:bg-primary-hover"
           >
             Open documents
           </Link>

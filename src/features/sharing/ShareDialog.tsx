@@ -90,7 +90,7 @@ export function ShareDialog({
   };
 
   const field =
-    "mt-1.5 h-10 w-full rounded-lg border border-line bg-sidebar-bg px-3 text-[13px] text-ink placeholder:text-ink-muted hover:border-[#434c58]";
+    "mt-1.5 h-10 w-full rounded-lg border border-line bg-sidebar-bg px-3 text-[13px] text-ink placeholder:text-ink-muted hover:border-line-strong";
 
   return (
     <Modal open={open} title="Share document" onClose={close} size="lg">
@@ -155,7 +155,7 @@ export function ShareDialog({
               onChange={(event) => setEmails(event.target.value)}
               rows={3}
               placeholder="person@example.com"
-              className="mt-1.5 w-full rounded-lg border border-line bg-sidebar-bg px-3 py-2 text-[13px] text-ink placeholder:text-ink-muted hover:border-[#434c58]"
+              className="mt-1.5 w-full rounded-lg border border-line bg-sidebar-bg px-3 py-2 text-[13px] text-ink placeholder:text-ink-muted hover:border-line-strong"
             />
           </label>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -236,7 +236,7 @@ export function ShareDialog({
               type="checkbox"
               checked={watermark}
               onChange={(event) => setWatermark(event.target.checked)}
-              className="mt-0.5 size-4 accent-[#4b8bd8]"
+              className="mt-0.5 size-4 accent-primary"
             />
             Add a visible recipient, access-time and classification watermark.
           </label>

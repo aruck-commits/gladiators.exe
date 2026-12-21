@@ -26,10 +26,12 @@ export function PageHeader({
     >
       <div className="min-w-0">
         {eyebrow && (
-          <p className="text-[12px] font-medium text-ink-muted">{eyebrow}</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent-strong">
+            {eyebrow}
+          </p>
         )}
-        <div className="mt-0.5 flex flex-wrap items-center gap-2.5">
-          <h1 className="text-[22px] font-semibold leading-7 tracking-[-0.015em] text-ink">
+        <div className="mt-1 flex flex-wrap items-center gap-2.5">
+          <h1 className="font-display text-[26px] font-semibold leading-tight tracking-[-0.01em] text-ink">
             {title}
           </h1>
           {badge}

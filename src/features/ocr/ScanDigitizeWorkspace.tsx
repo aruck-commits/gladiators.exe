@@ -242,7 +242,7 @@ export function ScanDigitizeWorkspace() {
       {!file && (
         <section
           className={`dpriv-rise relative overflow-hidden rounded-2xl border border-dashed px-6 py-16 text-center ${
-            dragging ? "border-primary bg-primary-soft/60" : "border-[#38414e] bg-panel"
+            dragging ? "border-primary bg-primary-soft/60" : "border-line-strong bg-panel"
           }`}
           onDragOver={(event) => {
             event.preventDefault();

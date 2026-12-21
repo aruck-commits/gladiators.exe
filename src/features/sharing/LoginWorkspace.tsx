@@ -102,7 +102,7 @@ export function LoginWorkspace() {
               autoComplete="email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
-              className="mt-1.5 h-10 w-full rounded-lg border border-line bg-sidebar-bg px-3 text-[13px] text-ink placeholder:text-ink-muted hover:border-[#434c58]"
+              className="mt-1.5 h-10 w-full rounded-lg border border-line bg-sidebar-bg px-3 text-[13px] text-ink placeholder:text-ink-muted hover:border-line-strong"
             />
           </label>
           <label htmlFor="account-password" className="block text-[13px] font-medium text-ink">
@@ -115,7 +115,7 @@ export function LoginWorkspace() {
               autoComplete={mode === "login" ? "current-password" : "new-password"}
               value={password}
               onChange={(event) => setPassword(event.target.value)}
-              className="mt-1.5 h-10 w-full rounded-lg border border-line bg-sidebar-bg px-3 text-[13px] text-ink placeholder:text-ink-muted hover:border-[#434c58]"
+              className="mt-1.5 h-10 w-full rounded-lg border border-line bg-sidebar-bg px-3 text-[13px] text-ink placeholder:text-ink-muted hover:border-line-strong"
             />
           </label>
           <Button type="submit" variant="primary" className="w-full" disabled={busy || configured === false}>

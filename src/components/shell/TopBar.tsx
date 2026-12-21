@@ -32,7 +32,7 @@ export function TopBar({ pathname, onMenuClick, vaultState = "unconfigured" }: T
   const labels = currentLabels(pathname);
 
   return (
-    <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line-subtle bg-app-bg px-4 md:px-7">
+    <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line-subtle bg-app-bg/80 px-4 backdrop-blur-sm md:px-7">
       <button
         type="button"
         onClick={onMenuClick}
@@ -73,7 +73,7 @@ export function TopBar({ pathname, onMenuClick, vaultState = "unconfigured" }: T
             Vault locked
           </Link>
         )}
-        <div className="hidden items-center gap-1.5 rounded-lg border border-line bg-panel px-2.5 py-1.5 text-[12px] text-ink-secondary sm:inline-flex">
+        <div className="hidden items-center gap-1.5 rounded-full border border-line bg-panel px-3 py-1.5 text-[12px] font-medium text-ink-secondary sm:inline-flex">
           <ShieldCheck className="size-3.5 text-success" aria-hidden="true" />
           Local device workspace
         </div>

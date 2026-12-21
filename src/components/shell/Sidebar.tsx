@@ -76,16 +76,16 @@ export function Sidebar({ activePath, className = "", onClose, closeControl = fa
       className={`flex h-full w-[224px] shrink-0 flex-col border-r border-line bg-sidebar-bg ${className}`}
       aria-label="Primary"
     >
-      <div className="flex h-14 items-center justify-between border-b border-line-subtle px-3.5">
+      <div className="flex h-16 items-center justify-between border-b border-line-subtle px-4">
         <Link
           href="/"
-          className="flex min-h-10 items-center gap-2.5 rounded-lg px-1.5 hover:bg-panel-hover/60"
+          className="flex min-h-10 items-center gap-2.5 rounded-lg px-1 hover:opacity-90"
           aria-label="DPRIV overview"
         >
-          <BrandMark className="size-6 shrink-0" />
+          <BrandMark className="size-8 shrink-0" />
           <div className="flex flex-col leading-none">
-            <span className="text-[14px] font-semibold tracking-[-0.01em] text-ink">DPRIV</span>
-            <span className="mt-0.5 text-[10px] font-medium text-ink-muted">Privacy workspace</span>
+            <span className="text-[15px] font-semibold tracking-[-0.01em] text-ink">DPRIV</span>
+            <span className="mt-1 text-[10px] font-medium tracking-[0.02em] text-ink-muted">Privacy workspace</span>
           </div>
         </Link>
         {closeControl && onClose && (
@@ -100,10 +100,10 @@ export function Sidebar({ activePath, className = "", onClose, closeControl = fa
         )}
       </div>
 
-      <nav className="flex-1 overflow-y-auto px-2.5 py-3" aria-label="Workspace">
+      <nav className="flex-1 overflow-y-auto px-3 py-4" aria-label="Workspace">
         {navGroups.map((group) => (
-          <section key={group.label} className="mb-4 last:mb-0">
-            <h2 className="px-2.5 pb-1.5 text-[11px] font-medium tracking-[0.02em] text-ink-muted">
+          <section key={group.label} className="mb-5 last:mb-0">
+            <h2 className="px-2.5 pb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
               {group.label}
             </h2>
             <ul className="space-y-0.5">
@@ -118,14 +118,14 @@ export function Sidebar({ activePath, className = "", onClose, closeControl = fa
                         aria-current={active ? "page" : undefined}
                         className={`relative flex min-h-9 items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[13px] ${
                           active
-                            ? "bg-panel-raised font-medium text-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
-                            : "text-ink-secondary hover:bg-panel-hover/80 hover:text-ink"
+                            ? "bg-primary-soft font-semibold text-ink shadow-[inset_0_0_0_1px_rgba(28,63,148,0.14)]"
+                            : "font-medium text-ink-secondary hover:bg-panel-hover/70 hover:text-ink"
                         }`}
                       >
                         {active && (
                           <span
                             aria-hidden="true"
-                            className="absolute left-0 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-r-full bg-primary"
+                            className="absolute left-0 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-r-full bg-accent"
                           />
                         )}
                         <Icon

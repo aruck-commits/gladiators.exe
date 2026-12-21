@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import OverviewPage from "@/app/page";
 
 vi.mock("next/link", () => ({
@@ -15,18 +15,35 @@ vi.mock("next/link", () => ({
 }));
 
 describe("Workspace overview screen", () => {
-  it("renders the DPRIV intro and primary workspace actions", () => {
+  it("renders the DPRIV editorial hero and primary workspace actions", () => {
     render(<OverviewPage />);
 
     expect(
-      screen.getByRole("heading", { level: 1, name: /Your documents, your privacy/ })
+      screen.getByRole("heading", { level: 1, name: /Private documents, done right/ })
     ).toBeInTheDocument();
 
-    const newScan = screen.getByRole("link", { name: /New privacy scan/ });
-    expect(newScan).toHaveAttribute("href", "/privacy-scan");
+    const openWorkspace = screen.getByRole("link", { name: /Open workspace/ });
+    expect(openWorkspace).toHaveAttribute("href", "/documents");
 
-    const docs = screen.getByRole("link", { name: /Open documents/ });
-    expect(docs).toHaveAttribute("href", "/documents");
+    const newScan = screen.getByRole("link", { name: /Run a privacy scan/ });
+    expect(newScan).toHaveAttribute("href", "/privacy-scan");
+  });
+
+  it("quick navigation links only to real implemented pages", () => {
+    render(<OverviewPage />);
+
+    const quickNav = screen.getByRole("navigation", { name: "Quick navigation" });
+    const expected = [
+      ["Overview", "/"],
+      ["Documents", "/documents"],
+      ["Scan", "/privacy-scan"],
+      ["Vault", "/vault"],
+      ["Share", "/sharing"],
+    ] as const;
+
+    for (const [label, href] of expected) {
+      expect(within(quickNav).getByRole("link", { name: label })).toHaveAttribute("href", href);
+    }
   });
 
   it("highlights the implemented workspace tools and honest detection disclaimer", () => {

@@ -66,7 +66,7 @@ export function FindingsPanel({
           id="finding-category-filter"
           value={activeCategory}
           onChange={(event) => onCategoryChange?.(event.target.value as FindingCategory | "ALL")}
-          className="h-8 rounded-lg border border-line bg-sidebar-bg px-2 text-[12px] text-ink hover:border-[#434c58]"
+          className="h-8 rounded-lg border border-line bg-sidebar-bg px-2 text-[12px] text-ink hover:border-line-strong"
         >
           <option value="ALL">All categories</option>
           {categories.map((category) => (
@@ -110,7 +110,7 @@ export function FindingsPanel({
                   type="checkbox"
                   checked={checked}
                   onChange={() => onToggle(finding.id)}
-                  className="mt-1 size-4 shrink-0 cursor-pointer accent-[#4b8bd8]"
+                  className="mt-1 size-4 shrink-0 cursor-pointer accent-primary"
                 />
                 <span className="min-w-0 flex-1">
                   <StatusBadge

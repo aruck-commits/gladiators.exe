@@ -51,7 +51,7 @@ function DocumentIcon({ fileType }: { fileType: DocumentFileType }) {
 }
 
 const fieldClass =
-  "h-9 rounded-lg border border-line bg-sidebar-bg px-3 text-[13px] text-ink hover:border-[#434c58]";
+  "h-9 rounded-lg border border-line bg-sidebar-bg px-3 text-[13px] text-ink hover:border-line-strong";
 
 const folderColors: FolderColor[] = ["amber", "blue", "teal", "red"];
 
@@ -285,7 +285,7 @@ export function DocumentsWorkspace() {
             className={`group flex flex-col rounded-xl border p-3.5 text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] ${
               folderFilter === "all"
                 ? "border-primary/70 bg-primary-soft/75"
-                : "border-line bg-panel hover:border-[#434c58] hover:bg-panel-raised"
+                : "border-line bg-panel hover:border-line-strong hover:bg-panel-raised"
             }`}
           >
             <div className="flex h-12 items-center justify-center rounded-lg bg-sidebar-bg/70">
@@ -303,7 +303,7 @@ export function DocumentsWorkspace() {
             className={`group flex flex-col rounded-xl border p-3.5 text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] ${
               folderFilter === null
                 ? "border-primary/70 bg-primary-soft/75"
-                : "border-line bg-panel hover:border-[#434c58] hover:bg-panel-raised"
+                : "border-line bg-panel hover:border-line-strong hover:bg-panel-raised"
             }`}
           >
             <div className="flex h-12 items-center justify-center rounded-lg bg-sidebar-bg/70">
@@ -321,7 +321,7 @@ export function DocumentsWorkspace() {
               className={`group relative flex flex-col rounded-xl border p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] ${
                 folderFilter === folder.id
                   ? "border-primary/70 bg-primary-soft/75"
-                  : "border-line bg-panel hover:border-[#434c58] hover:bg-panel-raised"
+                  : "border-line bg-panel hover:border-line-strong hover:bg-panel-raised"
               }`}
             >
               <div className="absolute right-2 top-2 z-10 flex gap-0.5 opacity-80 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
@@ -376,7 +376,7 @@ export function DocumentsWorkspace() {
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search by title…"
-              className="h-9 w-full rounded-lg border border-line bg-sidebar-bg pl-9 pr-3 text-[13px] text-ink placeholder:text-ink-muted hover:border-[#434c58]"
+              className="h-9 w-full rounded-lg border border-line bg-sidebar-bg pl-9 pr-3 text-[13px] text-ink placeholder:text-ink-muted hover:border-line-strong"
             />
           </label>
           <div className="flex flex-wrap items-center gap-2">
@@ -549,7 +549,7 @@ export function DocumentsWorkspace() {
               {documents.map((document) => (
                 <article
                   key={document.id}
-                  className="group flex flex-col rounded-xl border border-line bg-panel p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] hover:border-[#434c58] hover:bg-panel-raised"
+                  className="group flex flex-col rounded-xl border border-line bg-panel p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] hover:border-line-strong hover:bg-panel-raised"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <DocumentIcon fileType={document.fileType} />

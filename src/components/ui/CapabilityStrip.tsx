@@ -27,7 +27,7 @@ export function CapabilityStrip() {
   return (
     <section
       aria-label="Supported local privacy capabilities"
-      className="rounded-xl border border-line-subtle bg-sidebar-bg px-3.5 py-3"
+      className="dpriv-card-shadow rounded-2xl border border-line bg-panel/75 px-4 py-3.5"
     >
       <div className="flex flex-col gap-2.5 xl:flex-row xl:items-center">
         <div className="flex shrink-0 items-center gap-2 text-[11.5px] font-medium text-ink-muted">
@@ -40,7 +40,7 @@ export function CapabilityStrip() {
             return (
               <li
                 key={item.label}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-line-subtle bg-panel/80 px-2.5 py-1.5 text-[11.5px] font-medium text-ink-secondary"
+                className="inline-flex items-center gap-1.5 rounded-full border border-line bg-panel px-2.5 py-1.5 text-[11.5px] font-medium text-ink-secondary"
               >
                 <Icon className={`size-3.5 ${item.tone}`} aria-hidden="true" />
                 {item.label}

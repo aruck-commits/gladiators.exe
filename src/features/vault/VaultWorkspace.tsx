@@ -52,7 +52,7 @@ function Field({
         value={value}
         autoComplete={autoComplete}
         onChange={(event) => onChange(event.target.value)}
-        className="mt-1.5 h-10 w-full rounded-lg border border-line bg-sidebar-bg px-3 text-[13px] text-ink placeholder:text-ink-muted hover:border-[#434c58]"
+        className="mt-1.5 h-10 w-full rounded-lg border border-line bg-sidebar-bg px-3 text-[13px] text-ink placeholder:text-ink-muted hover:border-line-strong"
       />
     </label>
   );
@@ -118,7 +118,7 @@ function RecoveryKeyPanel({ recoveryKey, onConfirmed }: { recoveryKey: string; o
           type="checkbox"
           checked={saved}
           onChange={(event) => setSaved(event.target.checked)}
-          className="mt-0.5 size-4 accent-[#4b8bd8]"
+          className="mt-0.5 size-4 accent-primary"
         />
         I saved this recovery key somewhere safe.
       </label>
@@ -648,7 +648,7 @@ export function VaultWorkspace() {
                       type="checkbox"
                       checked={restoreReplace}
                       onChange={(event) => setRestoreReplace(event.target.checked)}
-                      className="mt-0.5 size-4 accent-[#4b8bd8]"
+                      className="mt-0.5 size-4 accent-primary"
                     />
                     I understand this will replace the current local vault and its documents.
                   </label>

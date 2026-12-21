@@ -29,20 +29,19 @@ export function FolderGlyph({ color = "blue", className = "size-10" }: { color?:
   );
 }
 
-/** Compact DPRIV geometric shield-document brand mark (cobalt primary). */
-export function BrandMark({ className = "size-6" }: { className?: string }) {
+/** DPRIV shield-check brand mark (navy tile, cream shield, orange check). */
+export function BrandMark({ className = "size-8" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 28 28" fill="none" aria-hidden="true" className={className}>
-      <rect width="28" height="28" rx="7" fill="#4b8bd8" />
-      <rect x="0.5" y="0.5" width="27" height="27" rx="6.5" stroke="rgba(255,255,255,0.22)" />
+    <svg viewBox="0 0 32 32" fill="none" aria-hidden="true" className={className}>
+      <rect width="32" height="32" rx="9" fill="#1c3f94" />
       <path
-        d="M14 5.5L21 8.4V13.8C21 18.05 17.98 21.6 14 22.8C10.02 21.6 7 18.05 7 13.8V8.4L14 5.5Z"
-        fill="#10161d"
+        d="M16 6.5L24.5 9.9V15.9C24.5 20.9 20.9 25 16 26.4C11.1 25 7.5 20.9 7.5 15.9V9.9L16 6.5Z"
+        fill="#fffdf8"
       />
       <path
-        d="M11 13.8L13.1 15.9L17.2 11.4"
-        stroke="#83b7ef"
-        strokeWidth="1.9"
+        d="M12.2 16.1L14.8 18.7L20 13"
+        stroke="#e4571c"
+        strokeWidth="2.2"
         strokeLinecap="round"
         strokeLinejoin="round"
       />

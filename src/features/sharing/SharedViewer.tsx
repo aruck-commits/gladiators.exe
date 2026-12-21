@@ -258,7 +258,7 @@ export function SharedViewer({ shareId }: { shareId: string }) {
                 autoComplete="off"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
-                className="mt-1.5 h-10 w-full rounded-lg border border-line bg-sidebar-bg px-3 text-[13px] text-ink hover:border-[#434c58]"
+                className="mt-1.5 h-10 w-full rounded-lg border border-line bg-sidebar-bg px-3 text-[13px] text-ink hover:border-line-strong"
               />
             </label>
             <Button type="submit" variant="primary" className="w-full" disabled={busy || !password}>

@@ -3,7 +3,7 @@ import type { FindingCategory, SensitiveFinding } from "@/lib/privacy-engine";
 
 const highlightClasses: Record<FindingCategory, string> = {
   EMAIL: "bg-primary-soft text-focus-ring ring-1 ring-inset ring-primary/35",
-  PHONE: "bg-success-soft text-[#7ad3b0] ring-1 ring-inset ring-success/35",
+  PHONE: "bg-success-soft text-success ring-1 ring-inset ring-success/35",
   NAME: "bg-warning-soft text-warning ring-1 ring-inset ring-warning/35",
   ADDRESS: "bg-warning-soft text-warning ring-1 ring-inset ring-warning/35",
   PAN: "bg-danger-soft text-danger ring-1 ring-inset ring-danger/35",

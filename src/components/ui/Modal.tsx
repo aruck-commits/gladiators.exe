@@ -33,17 +33,17 @@ export function Modal({
       <button
         type="button"
         aria-label="Dismiss dialog"
-        className="absolute inset-0 cursor-default bg-[#0d0f12]/75"
+        className="absolute inset-0 cursor-default bg-[#101f47]/45 backdrop-blur-[2px]"
         onClick={onClose}
       />
       <section
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`relative z-10 w-full ${size === "lg" ? "max-w-lg" : "max-w-md"} overflow-hidden rounded-xl border border-line bg-panel shadow-[0_24px_60px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.05)]`}
+        className={`relative z-10 w-full ${size === "lg" ? "max-w-lg" : "max-w-md"} overflow-hidden rounded-2xl border border-line bg-panel shadow-[0_28px_70px_-18px_rgba(52,36,12,0.45)]`}
       >
-        <header className="flex items-start justify-between gap-3 border-b border-line-subtle px-5 py-3.5">
-          <h2 id={titleId} className="pt-1 text-[15px] font-semibold tracking-tight text-ink">{title}</h2>
+        <header className="flex items-start justify-between gap-3 border-b border-line-subtle bg-app-bg/60 px-5 py-3.5">
+          <h2 id={titleId} className="pt-1 font-display text-[19px] font-semibold leading-snug tracking-[-0.01em] text-ink">{title}</h2>
           <button
             type="button"
             onClick={onClose}

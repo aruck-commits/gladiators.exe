@@ -352,7 +352,7 @@ export function PrivacyScanWorkspace() {
                 }}
                 placeholder="e.g. Project Falcon"
                 maxLength={120}
-                className="h-9 min-w-0 flex-1 rounded-lg border border-line bg-sidebar-bg px-3 text-[13px] text-ink placeholder:text-ink-muted hover:border-[#434c58]"
+                className="h-9 min-w-0 flex-1 rounded-lg border border-line bg-sidebar-bg px-3 text-[13px] text-ink placeholder:text-ink-muted hover:border-line-strong"
               />
               <Button variant="secondary" size="sm" onClick={addCustomRule} disabled={!customRuleText.trim()}>
                 Add rule
@@ -400,7 +400,7 @@ export function PrivacyScanWorkspace() {
                   }
                 }}
                 placeholder="Hide names, emails and phone numbers"
-                className="h-9 min-w-0 flex-1 rounded-lg border border-line bg-sidebar-bg px-3 text-[13px] text-ink placeholder:text-ink-muted hover:border-[#434c58]"
+                className="h-9 min-w-0 flex-1 rounded-lg border border-line bg-sidebar-bg px-3 text-[13px] text-ink placeholder:text-ink-muted hover:border-line-strong"
               />
               <Button
                 variant="secondary"
@@ -458,7 +458,7 @@ export function PrivacyScanWorkspace() {
               onChange={(event) => handleTextChange(event.target.value)}
               placeholder={PLACEHOLDER}
               spellCheck={false}
-              className="min-h-[300px] w-full resize-y rounded-lg border border-line bg-sidebar-bg px-4 py-3 text-[13.5px] leading-6 text-ink placeholder:text-ink-muted hover:border-[#434c58]"
+              className="min-h-[300px] w-full resize-y rounded-lg border border-line bg-sidebar-bg px-4 py-3 text-[13.5px] leading-6 text-ink placeholder:text-ink-muted hover:border-line-strong"
             />
           </div>
 
