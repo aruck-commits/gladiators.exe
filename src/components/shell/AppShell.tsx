@@ -51,32 +51,35 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [vault.unlocked]);
 
   return (
-    <div className="flex min-h-screen bg-app-bg text-ink">
-      <div className="sticky top-0 hidden h-screen lg:block">
-        <Sidebar activePath={pathname} />
-      </div>
-
-      {drawerOpen && (
-        <div className="fixed inset-0 z-40 lg:hidden">
-          <div
-            className="absolute inset-0 bg-black/60"
-            onClick={() => setDrawerOpen(false)}
-            aria-hidden="true"
-          />
-          <div className="absolute inset-y-0 left-0">
-            <Sidebar
-              activePath={pathname}
-              onClose={() => setDrawerOpen(false)}
-              closeControl
-              className="h-full shadow-xl"
-            />
-          </div>
+    <div className="min-h-screen bg-canvas p-2 text-ink sm:p-3">
+      <div className="flex min-h-[calc(100vh-1rem)] overflow-hidden rounded-xl border border-line bg-app-bg sm:min-h-[calc(100vh-1.5rem)]">
+        <div className="sticky top-0 hidden h-[calc(100vh-1.5rem)] lg:block">
+          <Sidebar activePath={pathname} />
         </div>
-      )}
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <TopBar pathname={pathname} onMenuClick={() => setDrawerOpen(true)} />
-        <main className="min-w-0 flex-1 px-4 py-6 md:px-8">{children}</main>
+        {drawerOpen && (
+          <div className="fixed inset-0 z-40 lg:hidden">
+            <button
+              type="button"
+              aria-label="Dismiss navigation"
+              className="absolute inset-0 cursor-default bg-black/70"
+              onClick={() => setDrawerOpen(false)}
+            />
+            <div className="absolute inset-y-0 left-0">
+              <Sidebar
+                activePath={pathname}
+                onClose={() => setDrawerOpen(false)}
+                closeControl
+                className="h-full shadow-xl"
+              />
+            </div>
+          </div>
+        )}
+
+        <div className="flex min-w-0 flex-1 flex-col">
+          <TopBar pathname={pathname} onMenuClick={() => setDrawerOpen(true)} />
+          <main className="min-w-0 flex-1 px-4 py-5 md:px-6">{children}</main>
+        </div>
       </div>
     </div>
   );

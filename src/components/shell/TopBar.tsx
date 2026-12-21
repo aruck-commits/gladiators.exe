@@ -21,7 +21,7 @@ function currentLabels(pathname: string): { section: string; current: string } {
 export function TopBar({ pathname, onMenuClick }: TopBarProps) {
   const labels = currentLabels(pathname);
   return (
-    <header className="flex h-[60px] shrink-0 items-center gap-3 border-b border-line bg-app-bg px-4 md:px-6">
+    <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line bg-app-bg px-4 md:px-5">
       <button type="button" onClick={onMenuClick} aria-label="Open navigation menu" className="rounded-md p-2 text-ink-secondary transition-colors hover:bg-panel-hover hover:text-ink lg:hidden">
         <Menu className="size-5" aria-hidden="true" />
       </button>
@@ -32,7 +32,7 @@ export function TopBar({ pathname, onMenuClick }: TopBarProps) {
           <li className="font-medium text-ink" aria-current="page">{labels.current}</li>
         </ol>
       </nav>
-      <div className="ml-auto hidden items-center gap-1.5 rounded-full border border-line bg-panel px-2.5 py-1 text-xs text-ink-secondary sm:inline-flex">
+      <div className="ml-auto hidden items-center gap-1.5 rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs text-ink-secondary sm:inline-flex">
         <ShieldCheck className="size-3.5 text-success" aria-hidden="true" />
         Local device workspace
       </div>

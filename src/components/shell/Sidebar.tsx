@@ -67,11 +67,11 @@ function isActive(href: string, activePath: string): boolean {
 
 export function Sidebar({ activePath, className = "", onClose, closeControl = false }: SidebarProps) {
   return (
-    <aside className={`flex w-[210px] shrink-0 flex-col border-r border-line bg-sidebar-bg ${className}`} aria-label="Primary">
-      <div className="flex h-[60px] items-center justify-between border-b border-line px-4">
-        <Link href="/" className="flex items-center gap-2" aria-label="DPRIV overview">
-          <span aria-hidden="true" className="flex size-6 items-center justify-center rounded bg-primary text-[12px] font-bold text-[#12171c]">D</span>
-          <span className="text-[15px] font-semibold tracking-wide text-ink">DPRIV</span>
+    <aside className={`flex w-[216px] shrink-0 flex-col border-r border-line bg-sidebar-bg ${className}`} aria-label="Primary">
+      <div className="flex h-14 items-center justify-between px-3.5">
+        <Link href="/" className="flex min-h-10 items-center gap-2 rounded-md px-1" aria-label="DPRIV overview">
+          <span aria-hidden="true" className="flex size-6 items-center justify-center rounded-md bg-primary text-[12px] font-semibold text-[#12171c]">D</span>
+          <span className="text-[14px] font-semibold text-ink">DPRIV</span>
         </Link>
         {closeControl && onClose && (
           <button type="button" onClick={onClose} aria-label="Close navigation" className="rounded-md p-2 text-ink-muted transition-colors hover:bg-panel-hover hover:text-ink">
@@ -80,10 +80,10 @@ export function Sidebar({ activePath, className = "", onClose, closeControl = fa
         )}
       </div>
 
-      <nav className="flex-1 overflow-y-auto px-2.5 py-4" aria-label="Workspace">
+      <nav className="flex-1 overflow-y-auto px-2.5 pb-4" aria-label="Workspace">
         {navGroups.map((group) => (
-          <section key={group.label} className="mb-5 last:mb-0">
-            <h2 className="px-2 pb-2 text-[11px] font-medium uppercase tracking-[0.12em] text-ink-muted">{group.label}</h2>
+          <section key={group.label} className="mb-4 last:mb-0">
+            <h2 className="px-2.5 pb-1.5 text-[12px] font-medium text-ink-muted">{group.label}</h2>
             <ul className="space-y-0.5">
               {group.items.map((item) => {
                 const Icon = item.icon;
@@ -91,7 +91,7 @@ export function Sidebar({ activePath, className = "", onClose, closeControl = fa
                   const active = isActive(item.href, activePath);
                   return (
                     <li key={item.label}>
-                      <Link href={item.href} aria-current={active ? "page" : undefined} className={`flex min-h-10 items-center gap-2.5 rounded-md border-l-2 px-2.5 py-2 text-sm transition-colors ${active ? "border-primary bg-panel-raised font-medium text-ink" : "border-transparent text-ink-secondary hover:bg-panel-hover hover:text-ink"}`}>
+                      <Link href={item.href} aria-current={active ? "page" : undefined} className={`flex min-h-10 items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] ${active ? "bg-panel-raised font-medium text-ink" : "text-ink-secondary hover:bg-panel-hover hover:text-ink"}`}>
                         <Icon className="size-4 shrink-0" aria-hidden="true" />
                         <span>{item.label}</span>
                       </Link>
@@ -100,10 +100,10 @@ export function Sidebar({ activePath, className = "", onClose, closeControl = fa
                 }
                 return (
                   <li key={item.label}>
-                    <button type="button" disabled aria-disabled="true" title="Not available in this milestone" className="flex min-h-10 w-full cursor-not-allowed items-center gap-2.5 rounded-md border-l-2 border-transparent px-2.5 py-2 text-sm text-ink-muted">
+                    <button type="button" disabled aria-disabled="true" title="Not available in this milestone" className="flex min-h-10 w-full cursor-not-allowed items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] text-ink-muted">
                       <Icon className="size-4 shrink-0" aria-hidden="true" />
                       <span>{item.label}</span>
-                      <span className="ml-auto rounded border border-line-subtle px-1.5 py-px text-[10px] font-medium text-ink-muted">Later</span>
+                      <span className="ml-auto text-[11px] text-ink-muted">Later</span>
                     </button>
                   </li>
                 );

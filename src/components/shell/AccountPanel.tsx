@@ -45,7 +45,7 @@ export function AccountPanel() {
             <p className="truncate text-[11px] text-ink-muted">{state.email}</p>
           </div>
         </div>
-        <button type="button" onClick={() => void signOut()} className="mt-2 flex min-h-10 w-full items-center justify-center gap-1.5 rounded-md border border-line bg-panel-raised px-3 text-xs font-medium text-ink-secondary hover:bg-panel-hover hover:text-ink">
+        <button type="button" onClick={() => void signOut()} className="mt-1 flex min-h-10 w-full items-center justify-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-medium text-ink-secondary hover:bg-panel-hover hover:text-ink">
           <LogOut className="size-3.5" aria-hidden="true" />
           Sign out
         </button>
@@ -63,7 +63,7 @@ export function AccountPanel() {
           <p className="truncate text-[11px] text-ink-muted">No account connected</p>
         </div>
       </div>
-      <Link href="/login" className="mt-2 flex min-h-10 items-center justify-center rounded-md border border-line bg-panel-raised px-3 text-xs font-medium text-ink-secondary hover:bg-panel-hover hover:text-ink">Sign in for sharing</Link>
+      <Link href="/login" className="mt-1 flex min-h-10 items-center justify-center rounded-lg border border-line bg-panel px-3 text-xs font-medium text-ink-secondary hover:bg-panel-hover hover:text-ink">Sign in for sharing</Link>
       <p className="px-2 pt-2 text-[11px] leading-4 text-ink-muted">Files stay on this device.</p>
     </div>
   );

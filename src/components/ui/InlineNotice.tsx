@@ -50,7 +50,7 @@ export function InlineNotice({
   return (
     <div
       role={role === "note" ? undefined : role}
-      className={`flex items-start gap-2 rounded-md border px-3 py-2 text-sm ${classes}`}
+      className={`flex items-start gap-2 rounded-lg border px-3 py-2 text-sm ${classes}`}
     >
       {icon}
       <div className="min-w-0">{children}</div>

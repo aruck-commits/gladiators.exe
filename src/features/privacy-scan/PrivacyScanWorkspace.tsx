@@ -276,7 +276,7 @@ export function PrivacyScanWorkspace() {
   return (
     <div className="mx-auto max-w-6xl">
       <div className="mb-5">
-        <h1 className="text-[22px] font-semibold leading-7 text-ink">
+        <h1 className="text-[22px] font-semibold leading-7 tracking-tight text-ink">
           Privacy Scan
         </h1>
         <p className="mt-1 max-w-3xl text-sm leading-6 text-ink-secondary">
