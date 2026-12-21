@@ -1,28 +1,88 @@
-import { Check, ChevronsLeftRight, Paperclip } from "lucide-react";
+"use client";
+
+import { useEffect, useState } from "react";
+import { Check, Paperclip } from "lucide-react";
 
 const docBody = "text-[11.5px] leading-[1.75] text-ink-secondary sm:text-[12.5px]";
 const markClass = "rounded-[3px] bg-warning/30 px-1 py-px font-medium text-ink";
+const TOTAL_VALUES = 5;
+const STEP_MS = 700;
+const HOLD_STEPS = 4;
 
-function RedactionBar({ width }: { width: string }) {
+/** Chip shown in place of a redacted value, matching the real engine output. */
+function RedactedChip() {
   return (
     <span
-      className={`mx-0.5 inline-block h-[0.82em] translate-y-[0.08em] rounded-[2px] bg-ink align-baseline ${width}`}
-    />
+      className="dpriv-rise mx-0.5 inline-flex translate-y-[0.08em] items-center rounded-[3px] bg-ink px-1.5 py-px align-baseline text-[10px] font-bold uppercase leading-[1.5] tracking-[0.06em] text-app-bg"
+    >
+      REDACTED
+    </span>
+  );
+}
+
+interface AgreementBodyProps {
+  /** Number of values already redacted in this render (0–5). */
+  redactedCount: number;
+}
+
+function AgreementBody({ redactedCount }: AgreementBodyProps) {
+  const value = (index: number, original: string) =>
+    index < redactedCount ? <RedactedChip /> : <mark className={markClass}>{original}</mark>;
+
+  return (
+    <>
+      <p className={`mt-2.5 ${docBody}`}>
+        This Employment Agreement is made on 14 March 2026 between Techfield Solutions Pvt.
+        Ltd. and {value(0, "Arudra Gamidi")}, residing at {value(1, "502, Palm Residency, Navi Mumbai")},{" "}
+        {value(2, "Maharashtra – 400705")}.
+      </p>
+      <p className={`mt-2.5 ${docBody}`}>
+        PAN: {value(3, "BQXPG4219M")}
+      </p>
+      <p className={`mt-2.5 ${docBody}`}>
+        The employee will be paid a gross salary of {value(4, "₹9,60,000")} (Nine Lakh Sixty
+        Thousand only) per annum.
+      </p>
+    </>
   );
 }
 
 /**
- * Before/after preview for the editorial hero: one synthetic agreement shown
- * highlighted (original) and redacted (real replacement, not an overlay).
+ * Live redaction demo: the highlighted sample document is redacted value by
+ * value in real time — the same replacement the Privacy Scan performs — then
+ * resets and loops. Static (fully redacted) under reduced motion.
  * Purely illustrative — every name, number and PAN below is synthetic.
  */
 export function HeroRedactionDemo() {
+  const [redactedCount, setRedactedCount] = useState(0);
+
+  useEffect(() => {
+    const mq = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    if (mq?.matches) {
+      // Static, fully redacted preview when the user prefers no motion.
+      const raf = window.requestAnimationFrame(() => setRedactedCount(TOTAL_VALUES));
+      return () => window.cancelAnimationFrame(raf);
+    }
+    let tick = 0;
+    const timer = window.setInterval(() => {
+      tick += 1;
+      setRedactedCount((current) => {
+        if (current < TOTAL_VALUES) return current + 1;
+        // Hold the completed state for a few steps, then replay.
+        return tick % (TOTAL_VALUES + HOLD_STEPS) === 0 ? 0 : TOTAL_VALUES;
+      });
+    }, STEP_MS);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const done = redactedCount >= TOTAL_VALUES;
+
   return (
     <figure className="relative mx-auto w-full max-w-[960px]">
       <figcaption className="sr-only">
-        Synthetic preview: an employment agreement with highlighted personal details on the
-        original page, and the same agreement with those values replaced by solid redaction
-        bars on the redacted page.
+        Synthetic preview: an employment agreement whose detected personal details are
+        progressively replaced by solid redaction chips — the same real replacement the
+        Privacy Scan performs in your browser.
       </figcaption>
 
       <div className="relative grid gap-5 sm:grid-cols-2 sm:gap-0">
@@ -44,20 +104,7 @@ export function HeroRedactionDemo() {
             Employment Agreement
           </h3>
 
-          <p className={`mt-2.5 ${docBody}`}>
-            This Employment Agreement is made on 14 March 2026 between Techfield Solutions Pvt.
-            Ltd. and <mark className={markClass}>Arudra Gamidi</mark>, residing at{" "}
-            <mark className={markClass}>502, Palm Residency, Navi Mumbai</mark>,{" "}
-            <mark className={markClass}>Maharashtra – 400705</mark>.
-          </p>
-          <p className={`mt-2.5 ${docBody}`}>
-            PAN: <mark className={markClass}>BQXPG4219M</mark>
-          </p>
-          <p className={`mt-2.5 ${docBody}`}>
-            The employee will be paid a gross salary of{" "}
-            <mark className={markClass}>₹9,60,000</mark> (Nine Lakh Sixty Thousand only) per
-            annum.
-          </p>
+          <AgreementBody redactedCount={0} />
 
           {/* Stylised signature */}
           <svg
@@ -72,52 +119,42 @@ export function HeroRedactionDemo() {
           </svg>
         </div>
 
-        {/* Redacted sheet */}
+        {/* Redacting sheet — the transition happens here */}
         <div
           aria-hidden="true"
           className="relative rounded-[12px] border border-line bg-panel-raised px-5 pb-9 pt-10 shadow-[0_24px_50px_-24px_rgba(0,0,0,0.65)] sm:-ml-5 sm:translate-y-4 sm:rotate-[1.3deg] sm:px-7 sm:pb-10 sm:pt-12"
         >
-          <span className="inline-flex items-center gap-1.5 rounded-md bg-primary px-2.5 py-1 text-[11px] font-semibold text-white shadow-[0_6px_16px_-8px_rgba(23,23,245,0.6)]">
-            <Check className="size-3.5" strokeWidth={2.6} />
-            Redacted
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-semibold text-white shadow-[0_6px_16px_-8px_rgba(23,23,245,0.6)] transition-opacity ${
+              done ? "bg-primary" : "bg-primary/70"
+            }`}
+          >
+            {done ? (
+              <>
+                <Check className="size-3.5" strokeWidth={2.6} />
+                Redacted
+              </>
+            ) : (
+              <>Redacting {redactedCount}/{TOTAL_VALUES}</>
+            )}
           </span>
 
           <h3 className="mt-3 font-display text-[21px] font-semibold leading-tight text-ink sm:text-[24px]">
             Employment Agreement
           </h3>
 
-          <p className={`mt-2.5 ${docBody}`}>
-            This Employment Agreement is made on 14 March 2026 between Techfield Solutions Pvt.
-            Ltd. and <RedactionBar width="w-24 sm:w-28" />, residing at{" "}
-            <RedactionBar width="w-32 sm:w-40" /> <RedactionBar width="w-20 sm:w-24" />{" "}
-            <RedactionBar width="w-16 sm:w-20" />.
-          </p>
-          <p className={`mt-2.5 ${docBody}`}>
-            PAN: <RedactionBar width="w-24 sm:w-28" />
-          </p>
-          <p className={`mt-2.5 ${docBody}`}>
-            The employee will be paid a gross salary of{" "}
-            <RedactionBar width="w-20 sm:w-24" /> (Nine Lakh Sixty Thousand only) per annum.
-          </p>
+          <AgreementBody redactedCount={redactedCount} />
 
           <p className="mt-5 inline-flex items-center gap-1.5 text-[10.5px] font-medium text-ink-muted">
             <span className="inline-block h-2.5 w-2.5 rounded-[2px] bg-ink" />
             Real characters were replaced, not covered
           </p>
         </div>
-
-        {/* Center connector */}
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-1/2 z-10 hidden size-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-panel text-ink shadow-[0_10px_24px_-10px_rgba(0,0,0,0.6)] sm:inline-flex"
-        >
-          <ChevronsLeftRight className="size-4.5" />
-        </span>
       </div>
 
       <p className="mt-7 text-center text-[11.5px] text-ink-muted sm:mt-10">
-        Synthetic sample · highlights show detected values; redaction replaces the real text in
-        your browser.
+        Synthetic sample · watch detected values get redacted live; redaction replaces the real
+        text in your browser.
       </p>
     </figure>
   );

@@ -32,7 +32,7 @@ describe("Sidebar", () => {
     render(<Sidebar activePath="/" />);
     const nav = screen.getByRole("navigation", { name: "Workspace" });
     const links = within(nav).getAllByRole("link");
-    expect(links.map((link) => link.getAttribute("href"))).toEqual(["/overview", "/documents", "/privacy-scan", "/scan-and-digitize", "/sharing", "/shared-with-me", "/vault", "/trash"]);
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(["/overview", "/documents", "/privacy-scan", "/scan-and-digitize", "/redact-pdf", "/sharing", "/shared-with-me", "/vault", "/trash", "/settings"]);
   });
 
   it("marks the active destination with aria-current", () => {
@@ -46,21 +46,16 @@ describe("Sidebar", () => {
     ).not.toHaveAttribute("aria-current");
   });
 
-  it("shows planned entries as disabled buttons labelled Later", () => {
+  it("offers Settings as a real link and keeps no placeholder Later buttons", () => {
     render(<Sidebar activePath="/" />);
     const nav = screen.getByRole("navigation", { name: "Workspace" });
-    const laterButtons = within(nav)
-      .getAllByRole("button")
-      .filter((button) => button.textContent?.includes("Later"));
-    expect(laterButtons).toHaveLength(1);
-    for (const button of laterButtons) {
-      expect(button).toBeDisabled();
-      expect(button).toHaveAttribute("aria-disabled", "true");
-    }
-    const labels = laterButtons.map((button) =>
-      (button.textContent ?? "").replace("Later", "").trim()
-    );
-    expect(labels).toEqual(["Settings"]);
+    const settingsLink = within(nav).getByRole("link", { name: /Settings/ });
+    expect(settingsLink).toHaveAttribute("href", "/settings");
+    expect(
+      within(nav)
+        .queryAllByRole("button")
+        .filter((button) => button.textContent?.includes("Later"))
+    ).toHaveLength(0);
   });
 });
 

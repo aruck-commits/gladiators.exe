@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import PrivacyScanBadge from "./PrivacyScanBadge";
+import { HeroThemeToggle } from "./HeroThemeToggle";
 import styles from "./DprivHero.module.css";
 
 /**
@@ -82,46 +83,47 @@ export default function DprivHero() {
       const circle = apartAt(u, 0.01);
       const blue = apartAt(u, 0.026);
 
-      const sway = (phase: number) => Math.sin(seconds * 0.85 + phase);
+      const sway = (phase: number, speed = 0.85) => Math.sin(seconds * speed + phase);
       const lift = (phase: number) => 0.5 + 0.5 * Math.sin(seconds * 0.7 + phase);
       const drift = (value: number) => clamp01(value);
 
       // Eye fragment slides out up-left, then clicks back along its seam.
-      set("--portrait-x", `${-30 * eye + 5 * drift(eye) * sway(0) - px * 12}px`);
-      set("--portrait-y", `${-14 * eye + 4 * drift(eye) * sway(1.7) - py * 8}px`);
+      // Idle drift keeps every piece visibly floating between cycles.
+      set("--portrait-x", `${-30 * eye + 9 * drift(eye) * sway(0, 0.62) - px * 12}px`);
+      set("--portrait-y", `${-14 * eye + 7 * drift(eye) * sway(1.7, 0.83) - py * 8}px`);
       set(
         "--portrait-r",
-        `${-2.4 * eye + 0.5 * drift(eye) * sway(2.9) + px * 0.6}deg`
+        `${-2.4 * eye + 1.1 * drift(eye) * sway(2.9, 0.51) + px * 0.6}deg`
       );
 
       // Small grain tile breaks away to the upper right.
-      set("--grain-x", `${26 * grain + 4 * drift(grain) * sway(3.4) + px * 16}px`);
-      set("--grain-y", `${-16 * grain + 4 * drift(grain) * sway(1.1) - py * 10}px`);
+      set("--grain-x", `${26 * grain + 8 * drift(grain) * sway(3.4, 0.94) + px * 16}px`);
+      set("--grain-y", `${-16 * grain + 6 * drift(grain) * sway(1.1, 0.74) - py * 10}px`);
 
       // Cheek tile drops down-right on its own beat.
-      set("--cheek-x", `${18 * cheek + 3 * drift(cheek) * sway(4.1) + px * 12}px`);
-      set("--cheek-y", `${16 * cheek + 3 * drift(cheek) * sway(2.6) + py * 10}px`);
+      set("--cheek-x", `${18 * cheek + 7 * drift(cheek) * sway(4.1, 1.12) + px * 12}px`);
+      set("--cheek-y", `${16 * cheek + 6 * drift(cheek) * sway(2.6, 0.68) + py * 10}px`);
 
       // Lips piece swings out and clicks home with a slight tilt. Its
       // vertical range stays upward so it never crowds the scan emblem.
-      set("--lips-x", `${26 * lips + 3.5 * drift(lips) * sway(0.9) + px * 18}px`);
+      set("--lips-x", `${26 * lips + 8 * drift(lips) * sway(0.9, 1.05) + px * 18}px`);
       set(
         "--lips-y",
-        `${8 * lips + 2.5 * drift(lips) * sway(2.3) - Math.max(0, py) * 10}px`
+        `${8 * lips + 5 * drift(lips) * sway(2.3, 0.57) - Math.max(0, py) * 10}px`
       );
-      set("--lips-r", `${1.4 * lips + 0.3 * drift(lips) * sway(3.7)}deg`);
+      set("--lips-r", `${1.4 * lips + 0.8 * drift(lips) * sway(3.7, 0.88)}deg`);
 
       // Redaction rows pull left while the collage is open, then snap back.
-      set("--redact-x", `${-28 * redact + 3 * drift(redact) * sway(4.2) + px * 10}px`);
-      set("--redact-y", `${10 * redact + 3 * drift(redact) * sway(2.6) + py * 6}px`);
+      set("--redact-x", `${-28 * redact + 7 * drift(redact) * sway(4.2, 0.79) + px * 10}px`);
+      set("--redact-y", `${10 * redact + 5 * drift(redact) * sway(2.6, 1.21) + py * 6}px`);
 
       // Geometric elements shift independently to keep the plate alive.
-      set("--circle-x", `${-34 * circle + 6 * drift(circle) * sway(5.1) - px * 10}px`);
-      set("--circle-y", `${14 * circle + 4 * drift(circle) * sway(0.4) - py * 6}px`);
+      set("--circle-x", `${-34 * circle + 10 * drift(circle) * sway(5.1, 0.66) - px * 10}px`);
+      set("--circle-y", `${14 * circle + 7 * drift(circle) * sway(0.4, 0.92) - py * 6}px`);
 
       // Keep the blue blocks travelling only up/left so no seam opens.
-      set("--blue-x", `${14 + 18 * blue + 3 * sway(1.9)}px`);
-      set("--blue-y", `${-(10 + 14 * blue + 4 * lift(6.2))}px`);
+      set("--blue-x", `${14 + 18 * blue + 6 * sway(1.9, 0.73)}px`);
+      set("--blue-y", `${-(10 + 14 * blue + 5 * lift(6.2))}px`);
     };
 
     const tick = (now: number) => {
@@ -223,6 +225,7 @@ export default function DprivHero() {
     >
       <div ref={stageRef} className={styles.stage}>
         {/* EDITORIAL RULES AND ACCENTS */}
+        <HeroThemeToggle />
         <div className={styles.topRule} aria-hidden="true" />
         <div className={styles.ruleRight} aria-hidden="true" />
         <div className={styles.ruleFile} aria-hidden="true" />

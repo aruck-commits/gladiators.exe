@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, Copy, Link2, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { InlineNotice } from "@/components/ui/InlineNotice";
@@ -8,6 +8,21 @@ import { Modal } from "@/components/ui/Modal";
 import type { DocumentRecord } from "@/lib/document-service";
 import type { SharePermission } from "@/lib/sharing/types";
 import { createShare } from "@/lib/sharing/client";
+import { getSettingsService } from "@/lib/settings/settings-service";
+
+const PERMISSION_BY_SETTING: Record<string, Exclude<SharePermission, "OWNER">> = {
+  viewer: "VIEWER",
+  commenter: "COMMENTER",
+  editor: "EDITOR",
+  downloader: "DOWNLOADER",
+};
+
+const EXPIRY_BY_SETTING: Record<string, string> = {
+  "24h": "1",
+  "7d": "7",
+  "30d": "30",
+  never: "none",
+};
 
 export function ShareDialog({
   document,
@@ -29,6 +44,26 @@ export function ShareDialog({
   const [error, setError] = useState<string | null>(null);
   const [link, setLink] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+
+  // Prefill the dialog from the saved sharing defaults; the user can still
+  // override every value for this share, and defaults never touch existing links.
+  // Subscribing keeps the prefill live with the settings service without
+  // synchronously setting state in the effect body.
+  useEffect(() => {
+    if (!open) return;
+    const service = getSettingsService();
+    const applyDefaults = () => {
+      const share = service.get().shareDefaults;
+      const savedPermission = PERMISSION_BY_SETTING[share.permission];
+      if (savedPermission) setPermission(savedPermission);
+      setAccessMode(share.requirePassword ? "password" : "secret-link");
+      const savedExpiry = EXPIRY_BY_SETTING[share.expiry];
+      if (savedExpiry) setExpiry(savedExpiry);
+      setWatermark(share.watermark);
+    };
+    applyDefaults();
+    return service.subscribe(applyDefaults);
+  }, [open]);
 
   const submit = async () => {
     setBusy(true);

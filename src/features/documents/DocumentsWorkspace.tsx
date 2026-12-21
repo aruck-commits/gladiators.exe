@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { getSettingsService } from "@/lib/settings";
 import {
   FilePlus2,
   FileText,
@@ -61,7 +62,14 @@ export function DocumentsWorkspace() {
   const uploadRef = useRef<HTMLInputElement>(null);
   const [documents, setDocuments] = useState<DocumentRecord[]>([]);
   const [folders, setFolders] = useState<FolderRecord[]>([]);
-  const [viewMode, setViewMode] = useState<ViewMode>("list");
+  const [viewMode, setViewMode] = useState<ViewMode>(() => {
+    // Default view follows the user's Workspace preference when available.
+    try {
+      return getSettingsService().get().documentsDefaultView;
+    } catch {
+      return "list";
+    }
+  });
   const [folderFilter, setFolderFilter] = useState<FolderFilter>("all");
   const [fileType, setFileType] = useState<"ALL" | DocumentFileType>("ALL");
   const [dateFilter, setDateFilter] = useState("all");

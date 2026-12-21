@@ -3,6 +3,7 @@ import type { LucideIcon } from "lucide-react";
 import { AccountPanel } from "@/components/shell/AccountPanel";
 import { BrandMark } from "@/components/ui/FolderGlyph";
 import {
+  EyeOff,
   FileText,
   Inbox,
   LayoutDashboard,
@@ -40,6 +41,7 @@ const navGroups: NavGroup[] = [
     items: [
       { label: "Privacy Scan", href: "/privacy-scan", icon: ScanSearch, implemented: true },
       { label: "Scan & Digitize", href: "/scan-and-digitize", icon: ScanLine, implemented: true },
+      { label: "PDF Image Redact", href: "/redact-pdf", icon: EyeOff, implemented: true },
     ],
   },
   {
@@ -56,7 +58,7 @@ const navGroups: NavGroup[] = [
       { label: "Trash", href: "/trash", icon: Trash2, implemented: true },
     ],
   },
-  { label: "System", items: [{ label: "Settings", icon: Settings }] },
+  { label: "System", items: [{ label: "Settings", href: "/settings", icon: Settings, implemented: true }] },
 ];
 
 export interface SidebarProps {

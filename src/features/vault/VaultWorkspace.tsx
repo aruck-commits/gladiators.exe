@@ -350,7 +350,7 @@ export function VaultWorkspace() {
               </li>
               <li className="flex items-start gap-2">
                 <span aria-hidden="true" className="mt-2 size-1.5 shrink-0 rounded-full bg-warning" />
-                The recovery key cannot be regenerated if both it and the password are lost.
+                Save the recovery key somewhere safe — if both it and the password are ever lost, the vault cannot be unlocked.
               </li>
               <li className="flex items-start gap-2">
                 <span aria-hidden="true" className="mt-2 size-1.5 shrink-0 rounded-full bg-info" />
@@ -389,7 +389,7 @@ export function VaultWorkspace() {
               <div>
                 <h2 className="text-[15px] font-semibold text-ink">Unlock vault</h2>
                 <p className="mt-1 text-[13px] text-ink-secondary">
-                  Document access is blocked until the vault is unlocked.
+                  Documents become available as soon as the vault is unlocked.
                 </p>
               </div>
             </div>
@@ -528,7 +528,7 @@ export function VaultWorkspace() {
                   variant="danger-ghost"
                   onClick={() => {
                     vaultService.lock();
-                    setNotice("Vault locked. Document access is disabled.");
+                    setNotice("Vault locked. Your documents stay encrypted until you unlock it again.");
                   }}
                   leadingIcon={<LockKeyhole className="size-4" aria-hidden="true" />}
                 >
@@ -650,7 +650,7 @@ export function VaultWorkspace() {
                       onChange={(event) => setRestoreReplace(event.target.checked)}
                       className="mt-0.5 size-4 accent-primary"
                     />
-                    I understand this will replace the current local vault and its documents.
+                    This will replace the current local vault and its documents with the selected backup.
                   </label>
                   <Button
                     variant="danger-ghost"
@@ -669,18 +669,19 @@ export function VaultWorkspace() {
           )}
 
           <InlineNotice tone="warning">
-            The vault auto-locks after 15 minutes without activity. Locking clears the in-memory
-            working key reference, but JavaScript cannot guarantee zeroization of every string or
-            object already held by the browser. Keep a separate encrypted backup for recovery from
-            device loss.
+            The vault auto-locks after 15 minutes of inactivity. Locking clears the in-memory
+            working key reference; as with any browser application, JavaScript cannot guarantee
+            zeroization of every string or object already held by the browser. A separate
+            encrypted backup keeps recovery straightforward, even after device loss.
           </InlineNotice>
         </section>
       )}
 
       {snapshot.configured && !snapshot.unlocked && (
         <p className="text-[12px] leading-5 text-ink-muted">
-          If both the master password and recovery key are lost, encrypted documents cannot be
-          recovered. The vault remains local; no account or server can reset it.
+          Encrypted documents can be recovered only with the master password or the recovery key —
+          if both are lost, access cannot be restored. The vault is entirely local, so no account
+          or server can reset it; an exported backup is the simplest safety net.
         </p>
       )}
     </div>

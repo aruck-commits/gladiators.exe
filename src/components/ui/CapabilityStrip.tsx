@@ -19,9 +19,27 @@ const detectionCoverage = [
   { label: "Custom phrases", icon: FileKey2, tone: "text-info" },
 ] as const;
 
+function Chip({ icon: Icon, label, tone, hidden }: {
+  icon: typeof Mail;
+  label: string;
+  tone: string;
+  hidden?: boolean;
+}) {
+  return (
+    <li
+      aria-hidden={hidden ? "true" : undefined}
+      className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line bg-panel px-2.5 py-1.5 text-[11.5px] font-medium text-ink-secondary"
+    >
+      <Icon className={`size-3.5 ${tone}`} aria-hidden="true" />
+      {label}
+    </li>
+  );
+}
+
 /**
- * Static capability rail. Every chip stays visible and keyboard-scrollable
- * with the page instead of auto-scrolling or clipping at the container edges.
+ * Capability rail with a continuous marquee loop. The list is duplicated for
+ * the seamless wrap; duplicate chips are aria-hidden. Pauses on hover and
+ * collapses to a static wrapped row under reduced motion (CSS handles both).
  */
 export function CapabilityStrip() {
   return (
@@ -34,20 +52,16 @@ export function CapabilityStrip() {
           <ShieldCheck className="size-3.5 text-success" aria-hidden="true" />
           Scans locally for
         </div>
-        <ul className="flex flex-1 flex-wrap gap-1.5">
-          {detectionCoverage.map((item) => {
-            const Icon = item.icon;
-            return (
-              <li
-                key={item.label}
-                className="inline-flex items-center gap-1.5 rounded-full border border-line bg-panel px-2.5 py-1.5 text-[11.5px] font-medium text-ink-secondary"
-              >
-                <Icon className={`size-3.5 ${item.tone}`} aria-hidden="true" />
-                {item.label}
-              </li>
-            );
-          })}
-        </ul>
+        <div className="dpriv-marquee-viewport group relative min-w-0 flex-1 overflow-hidden">
+          <ul className="dpriv-marquee-track flex w-max items-center gap-1.5 group-hover:[animation-play-state:paused]">
+            {detectionCoverage.map((item) => (
+              <Chip key={item.label} icon={item.icon} label={item.label} tone={item.tone} />
+            ))}
+            {detectionCoverage.map((item) => (
+              <Chip key={`${item.label}-dup`} icon={item.icon} label={item.label} tone={item.tone} hidden />
+            ))}
+          </ul>
+        </div>
       </div>
     </section>
   );

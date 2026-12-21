@@ -33,6 +33,9 @@
   --danger-soft: #2c1210;
   --info: #5b8cff;
   --focus-ring: #4a4aff;
+  /* Density tokens: compact is the default studio spacing. */
+  --dpriv-base-font: 14px;
+  --dpriv-section-gap: 1.25rem;
 }
 
 /* Map tokens to Tailwind v4 utilities: bg-panel, text-ink, border-line, ... */
@@ -69,6 +72,72 @@
   --font-display: var(--font-playfair), "Playfair Display", Georgia, "Times New Roman", serif;
 }
 
+/* Public landing hero theme toggle — shares the global settings store */
+.hero-theme-toggle {
+  position: absolute;
+  top: max(10px, 1.6svh);
+  right: 1.6vw;
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: clamp(30px, 3svh, 40px);
+  height: clamp(30px, 3svh, 40px);
+  border-radius: 999px;
+  border: 1px solid rgba(242, 239, 232, 0.35);
+  color: #f2efe8;
+  background: rgba(17, 17, 17, 0.4);
+  cursor: pointer;
+}
+
+.hero-theme-toggle:hover {
+  border-color: rgba(242, 239, 232, 0.65);
+  background: rgba(242, 239, 232, 0.1);
+}
+
+.hero-theme-toggle svg {
+  width: 46%;
+  height: 46%;
+}
+
+/* Capability strip marquee — seamless loop, pauses on hover */
+.dpriv-marquee-viewport {
+  mask-image: linear-gradient(to right, transparent, black 4%, black 96%, transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, black 4%, black 96%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes dpriv-marquee {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+  .dpriv-marquee-track {
+    animation: dpriv-marquee 26s linear infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dpriv-marquee-track {
+    flex-wrap: wrap;
+    width: auto;
+  }
+
+  .dpriv-marquee-viewport {
+    overflow: visible;
+    mask-image: none;
+    -webkit-mask-image: none;
+  }
+
+  .dpriv-marquee-track > li:nth-child(n + 8) {
+    display: none;
+  }
+}
+
 @layer base {
   html {
     color-scheme: dark;
@@ -78,7 +147,7 @@
     background-color: var(--canvas);
     color: var(--text-primary);
     font-family: var(--font-sans);
-    font-size: 14px;
+    font-size: var(--dpriv-base-font, 14px);
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -261,4 +330,94 @@
   .dpriv-scan-sweep {
     animation: dpriv-scan-sweep 3.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   }
+}
+
+/*
+ * Light theme (archived cream palette) — applied only when the settings
+ * provider sets [data-theme="light"] on <html>. Every value here overrides an
+ * existing token; component styling stays untouched.
+ */
+[data-theme="light"] {
+  --canvas: #ecdfc9;
+  --sidebar-bg: #f3ead9;
+  --app-bg: #f8f1e4;
+  --panel-bg: #fffdf8;
+  --panel-raised: #f6eedf;
+  --panel-hover: #ece1cd;
+  --border: #d9c9ac;
+  --border-subtle: #e9ddc8;
+  --border-strong: #b8a482;
+  --text-primary: #101f47;
+  --text-secondary: #3d4864;
+  --text-muted: #6a6259;
+  --primary: #1c3f94;
+  --primary-hover: #153175;
+  --primary-soft: #e4eaf8;
+  --accent: #e4571c;
+  --accent-strong: #b8420f;
+  --accent-soft: #fbe4d5;
+  --success: #1c7a4b;
+  --success-soft: #e0f1e6;
+  --warning: #94570f;
+  --warning-soft: #fbeccd;
+  --danger: #ab2f2a;
+  --danger-soft: #f9e2db;
+  --info: #1b5ca3;
+  --focus-ring: #1c3f94;
+  color-scheme: light;
+}
+
+[data-theme="light"] ::selection {
+  background-color: rgba(28, 63, 148, 0.22);
+  color: var(--text-primary);
+}
+
+[data-theme="light"] * {
+  scrollbar-width: thin;
+  scrollbar-color: #b8a482 transparent;
+}
+
+/* Warm-paper variants of the studio surface helpers. */
+[data-theme="light"] .dpriv-paper {
+  background-color: var(--app-bg);
+  background-image:
+    radial-gradient(1100px 520px at 10% -12%, rgba(28, 63, 148, 0.05), transparent 62%),
+    radial-gradient(900px 480px at 102% -4%, rgba(228, 87, 28, 0.06), transparent 58%),
+    radial-gradient(rgba(16, 31, 71, 0.05) 1px, transparent 1px);
+  background-size: auto, auto, 22px 22px;
+}
+
+[data-theme="light"] .dpriv-dot-bg {
+  background-color: var(--canvas);
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.65), rgba(255, 255, 255, 0) 65%),
+    radial-gradient(rgba(16, 31, 71, 0.08) 1px, transparent 1px);
+  background-size: auto, 22px 22px;
+}
+
+[data-theme="light"] .dpriv-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(16, 31, 71, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(16, 31, 71, 0.08) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+[data-theme="light"] .dpriv-swoosh {
+  background-image: linear-gradient(90deg, transparent, rgba(228, 87, 28, 0.85) 8%, rgba(228, 87, 28, 0.85) 92%, transparent);
+}
+
+/* Comfortable density: slightly larger base type and section spacing. */
+[data-density="comfortable"] {
+  --dpriv-base-font: 15px;
+  --dpriv-section-gap: 1.75rem;
+}
+
+/* Kill switch matching the prefers-reduced-motion block, driven by settings. */
+[data-reduce-motion="on"] *,
+[data-reduce-motion="on"] *::before,
+[data-reduce-motion="on"] *::after {
+  transition-duration: 0.01ms !important;
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  scroll-behavior: auto !important;
 }

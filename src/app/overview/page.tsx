@@ -78,38 +78,6 @@ export default function OverviewPage() {
         </div>
 
         <div className="relative px-6 pb-10 pt-6 sm:px-10 sm:pb-12 sm:pt-8 lg:px-14">
-          {/* Floating quick-nav pill */}
-          <nav aria-label="Quick navigation" className="flex justify-center">
-            <div className="inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full border border-line bg-panel/95 p-1.5 shadow-[0_10px_28px_-14px_rgba(0,0,0,0.6)] backdrop-blur">
-              <span aria-hidden="true" className="flex shrink-0 items-center gap-1 pl-2 pr-2.5">
-                <span className="size-1.5 rounded-full bg-accent" />
-                <span className="size-1.5 rounded-full bg-primary" />
-                <span className="size-1.5 rounded-full bg-line-strong" />
-              </span>
-              {quickNav.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  aria-current={item.active ? "page" : undefined}
-                  className={`shrink-0 rounded-full px-3 py-1.5 text-[12.5px] transition-colors ${
-                    item.active
-                      ? "bg-primary-soft font-semibold text-ink"
-                      : "font-medium text-ink-secondary hover:bg-panel-hover/70 hover:text-ink"
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              ))}
-              <Link
-                href="/privacy-scan"
-                aria-label="Open Privacy Scan"
-                className="ml-0.5 flex size-8 shrink-0 items-center justify-center rounded-full border border-line bg-panel-raised text-ink-secondary hover:bg-panel-hover hover:text-ink"
-              >
-                <Search className="size-3.5" aria-hidden="true" />
-              </Link>
-            </div>
-          </nav>
-
           {/* Headline + supporting copy */}
           <div className="mt-10 grid items-end gap-7 sm:mt-12 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:gap-10">
             <div className="lg:pl-10">

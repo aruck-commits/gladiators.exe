@@ -360,8 +360,8 @@ export function SharedViewer({ shareId }: { shareId: string }) {
       {!canEdit && !canDownload && (
         <p className="flex items-start gap-2 text-[12px] leading-5 text-ink-muted">
           <ShieldAlert className="mt-0.5 size-3.5 shrink-0 text-warning" aria-hidden="true" />
-          Viewer access does not include a native download action. Recipients may still copy or
-          capture content outside the browser; watermarks are a deterrent, not a guarantee.
+          Viewer access has no native download button. Content can still be copied or captured
+          outside the browser; watermarks help discourage this, though they cannot prevent it.
         </p>
       )}
 

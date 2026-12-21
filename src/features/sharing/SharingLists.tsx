@@ -9,6 +9,7 @@ import {
   ExternalLink,
   FileText,
   Inbox,
+  LockKeyhole,
   RotateCcw,
   Share2,
 } from "lucide-react";
@@ -124,6 +125,7 @@ export function SharedByMeWorkspace() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [configured, setConfigured] = useState(true);
+  const [needsAuth, setNeedsAuth] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const load = async () => {
@@ -131,8 +133,12 @@ export function SharedByMeWorkspace() {
       const session = await getSession();
       setError(null);
       setConfigured(session.configured);
+      setNeedsAuth(false);
       if (!session.configured) return;
-      if (!session.user) throw new Error("Sign in to view shares you created.");
+      if (!session.user) {
+        setNeedsAuth(true);
+        return;
+      }
       const next = await listSharesCreated();
       setShares(next);
       const nextTitles: Record<string, string> = {};
@@ -190,11 +196,28 @@ export function SharedByMeWorkspace() {
 
       {!configured ? (
         <ConfigurationState />
+      ) : needsAuth ? (
+        <div className="flex min-h-60 flex-col items-center justify-center rounded-xl border border-line bg-panel px-6 text-center">
+          <span className="flex size-11 items-center justify-center rounded-xl border border-line bg-panel-raised text-ink-muted">
+            <LockKeyhole className="size-5" aria-hidden="true" />
+          </span>
+          <h2 className="mt-3 text-[14px] font-semibold text-ink">Your sharing workspace</h2>
+          <p className="mt-1 max-w-sm text-[13px] text-ink-secondary">
+            Sign in to view and manage the encrypted shares you have created. Your local
+            documents stay on this device either way.
+          </p>
+          <Link
+            href="/login"
+            className="mt-4 inline-flex min-h-10 items-center rounded-lg border border-primary/80 bg-primary px-4 py-2 text-[13px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] hover:bg-primary-hover"
+          >
+            Sign in
+          </Link>
+        </div>
       ) : error ? (
         <InlineNotice tone="danger" role="alert">
           {error}
           <button type="button" className="ml-2 font-semibold underline" onClick={() => void load()}>
-            Retry
+            Try again
           </button>
         </InlineNotice>
       ) : loading ? (

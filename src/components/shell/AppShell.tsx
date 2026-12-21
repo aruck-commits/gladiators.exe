@@ -7,6 +7,8 @@ import { TopBar } from "./TopBar";
 import { useVaultSnapshot } from "@/features/vault/useVaultSnapshot";
 import { vaultRuntime, vaultService } from "@/lib/vault";
 import { VAULT_AUTO_LOCK_MS } from "@/lib/vault/types";
+import { getSettingsService } from "@/lib/settings/settings-service";
+import { SettingsThemeProvider } from "@/lib/settings/theme";
 
 /**
  * Root shell switch: the public landing page at "/" renders bare, while every
@@ -15,6 +17,11 @@ import { VAULT_AUTO_LOCK_MS } from "@/lib/vault/types";
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
 
+  // Theme + density + reduced-motion apply to the landing page too.
+  return <SettingsThemeProvider>{renderShell(pathname, children)}</SettingsThemeProvider>;
+}
+
+function renderShell(pathname: string, children: ReactNode): ReactNode {
   if (pathname === "/") {
     return <>{children}</>;
   }
@@ -47,12 +54,25 @@ function WorkspaceShell({ pathname, children }: { pathname: string; children: Re
     void vaultRuntime.ensureReady();
   }, []);
 
+  // Auto-lock duration follows the Vault & Security settings; the timer is
+  // rebuilt whenever the preference changes on a live vault session.
+  const [autoLockMs, setAutoLockMs] = useState<number>(VAULT_AUTO_LOCK_MS);
+  useEffect(() => {
+    const service = getSettingsService();
+    const apply = () => {
+      const minutes = service.get().vaultAutoLockMinutes;
+      setAutoLockMs(minutes * 60 * 1000);
+    };
+    apply();
+    return service.subscribe(apply);
+  }, []);
+
   useEffect(() => {
     if (!vault.unlocked) return;
     let timer: number | undefined;
     const resetTimer = () => {
       if (timer !== undefined) window.clearTimeout(timer);
-      timer = window.setTimeout(() => vaultService.lock(), VAULT_AUTO_LOCK_MS);
+      timer = window.setTimeout(() => vaultService.lock(), autoLockMs);
     };
     const events: Array<keyof WindowEventMap> = ["pointerdown", "keydown", "touchstart", "scroll"];
     events.forEach((event) => window.addEventListener(event, resetTimer, { passive: true }));
@@ -61,7 +81,7 @@ function WorkspaceShell({ pathname, children }: { pathname: string; children: Re
       if (timer !== undefined) window.clearTimeout(timer);
       events.forEach((event) => window.removeEventListener(event, resetTimer));
     };
-  }, [vault.unlocked]);
+  }, [vault.unlocked, autoLockMs]);
 
   return (
     <div className="dpriv-dot-bg h-dvh overflow-hidden p-0 text-ink sm:p-2.5 lg:p-3">

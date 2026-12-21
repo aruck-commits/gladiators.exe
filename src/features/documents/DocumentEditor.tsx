@@ -21,6 +21,7 @@ import {
   LoaderCircle,
   RotateCcw,
   ShieldCheck,
+  SquareDashed,
   Trash2,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -181,6 +182,23 @@ export function DocumentEditor({ documentId }: { documentId: string }) {
     });
   };
 
+  /** Real replacement (not an overlay): the selected characters are removed
+   * from the document text and replaced by the [REDACTED] marker. */
+  const redactSelection = () => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    if (start === end) return;
+    const nextContent = `${content.slice(0, start)}[REDACTED]${content.slice(end)}`;
+    handleContentChange(nextContent);
+    window.requestAnimationFrame(() => {
+      textarea.focus();
+      const cursor = start + "[REDACTED]".length;
+      textarea.setSelectionRange(cursor, cursor);
+    });
+  };
+
   const restore = async () => {
     if (!document || !restoreVersion) return;
     try {
@@ -262,14 +280,6 @@ export function DocumentEditor({ documentId }: { documentId: string }) {
           <SaveStatus state={saveState} />
           <Button
             variant="primary"
-            size="sm"
-            onClick={() => setShareOpen(true)}
-            leadingIcon={<Link2 className="size-3.5" aria-hidden="true" />}
-          >
-            Share
-          </Button>
-          <Button
-            variant="secondary"
             size="sm"
             onClick={() => setShareOpen(true)}
             leadingIcon={<Link2 className="size-3.5" aria-hidden="true" />}
@@ -423,6 +433,17 @@ export function DocumentEditor({ documentId }: { documentId: string }) {
                   >
                     <List className="size-3.5" aria-hidden="true" />
                     <span className="hidden sm:inline">List</span>
+                  </button>
+                  <span className="mx-1.5 h-4 w-px bg-line" aria-hidden="true" />
+                  <button
+                    type="button"
+                    onClick={redactSelection}
+                    className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[12px] font-medium text-accent hover:bg-accent-soft hover:text-accent-strong"
+                    aria-label="Replace the selected text with a redaction marker"
+                    title="Select text in the document, then press Redact — the characters are replaced by [REDACTED]"
+                  >
+                    <SquareDashed className="size-3.5" aria-hidden="true" />
+                    <span className="hidden sm:inline">Redact</span>
                   </button>
                 </>
               )}

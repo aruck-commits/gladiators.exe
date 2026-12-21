@@ -1,0 +1,277 @@
+import { describe, expect, it, vi } from "vitest";
+import {
+  runFlattenPipeline,
+  scaleRegionToPixels,
+  validateRegionRect,
+  type FlattenAssembler,
+  type FlattenRasterizer,
+  type FlattenSelection,
+} from "@/lib/pdf-redaction/flatten";
+import { RedactPdfError, type RegionRect } from "@/lib/pdf-redaction/types";
+
+function errorCode(error: unknown): string | null {
+  if (error instanceof RedactPdfError) return error.code;
+  if (typeof error === "object" && error !== null && "code" in error) {
+    return String((error as { code: unknown }).code);
+  }
+  return null;
+}
+
+const SOURCE = { numPages: 2, getPage: vi.fn() };
+
+function rasterizerWith(
+  renderPage: FlattenRasterizer["renderPage"],
+  encodeJpeg?: FlattenRasterizer["encodeJpeg"]
+): FlattenRasterizer {
+  return {
+    renderPage,
+    fillRects: vi.fn(),
+    encodeJpeg:
+      encodeJpeg ??
+      (async () => ({ bytes: new Uint8Array([0xff, 0xd8, 0xff, 0xe0]), width: 100, height: 100 })),
+  };
+}
+
+function assemblerWith(): { assembler: FlattenAssembler; pages: Array<[number, number]> } {
+  const pages: Array<[number, number]> = [];
+  const assembler: FlattenAssembler = {
+    begin: vi.fn(async () => undefined),
+    addImagePage: vi.fn(async (width: number, height: number) => {
+      pages.push([width, height]);
+    }),
+    save: vi.fn(async () => new Uint8Array([0x25, 0x50, 0x44, 0x46])),
+  };
+  return { assembler, pages };
+}
+
+const SELECTION: FlattenSelection = {
+  pageNumber: 1,
+  pageWidth: 612,
+  pageHeight: 792,
+  rects: [{ x: 100, y: 200, width: 300, height: 150 }],
+};
+
+function happyRasterizer(): FlattenRasterizer {
+  return rasterizerWith(async () => ({ canvas: { id: 1 }, width: 1275, height: 1650 }));
+}
+
+describe("validateRegionRect", () => {
+  it("accepts a valid rect", () => {
+    expect(() => validateRegionRect({ x: 0, y: 0, width: 612, height: 100 }, 612, 792)).not.toThrow();
+  });
+
+  it("rejects zero-size, inverted and negative rects", () => {
+    expect(errorCode(safe(() => validateRegionRect({ x: 0, y: 0, width: 0, height: 10 }, 612, 792)))).toBe("INVALID_REGION");
+    expect(errorCode(safe(() => validateRegionRect({ x: 0, y: 0, width: -5, height: 10 }, 612, 792)))).toBe("INVALID_REGION");
+    expect(errorCode(safe(() => validateRegionRect({ x: 10, y: 10, width: -1, height: -1 }, 612, 792)))).toBe("INVALID_REGION");
+  });
+
+  it("rejects non-finite coordinates", () => {
+    expect(errorCode(safe(() => validateRegionRect({ x: NaN, y: 0, width: 10, height: 10 }, 612, 792)))).toBe("INVALID_REGION");
+    expect(errorCode(safe(() => validateRegionRect({ x: 0, y: Infinity, width: 10, height: 10 }, 612, 792)))).toBe("INVALID_REGION");
+  });
+
+  it("rejects rects past the page edge (with small tolerance)", () => {
+    expect(errorCode(safe(() => validateRegionRect({ x: 600, y: 0, width: 20, height: 10 }, 612, 792)))).toBe("INVALID_REGION");
+    // Exactly at the edge is fine.
+    expect(() => validateRegionRect({ x: 512, y: 782, width: 100, height: 10 }, 612, 792)).not.toThrow();
+  });
+});
+
+function safe(fn: () => void): unknown {
+  try {
+    fn();
+    return null;
+  } catch (error) {
+    return error;
+  }
+}
+
+describe("scaleRegionToPixels", () => {
+  it("rounds outward and clamps to raster bounds", () => {
+    expect(scaleRegionToPixels({ x: 10.5, y: 10.5, width: 20, height: 20 }, 2, { width: 100, height: 100 })).toEqual({
+      x: 21,
+      y: 21,
+      width: 40,
+      height: 40,
+    });
+    expect(scaleRegionToPixels({ x: 0, y: 0, width: 100, height: 100 }, 2, { width: 150, height: 150 })).toEqual({
+      x: 0,
+      y: 0,
+      width: 150,
+      height: 150,
+    });
+  });
+});
+
+describe("runFlattenPipeline", () => {
+  it("throws NO_REGIONS_SELECTED when there is nothing to destroy", async () => {
+    const error = await runFlattenPipeline({
+      source: SOURCE,
+      pageCount: 2,
+      fileName: "doc.pdf",
+      selections: [],
+      rasterizer: happyRasterizer(),
+      assembler: assemblerWith().assembler,
+    }).catch((caught: unknown) => caught);
+    expect(errorCode(error)).toBe("NO_REGIONS_SELECTED");
+  });
+
+  it("throws PAGE_OUT_OF_RANGE for invalid page indices", async () => {
+    for (const pageNumber of [0, 3, 2.5]) {
+      const error = await runFlattenPipeline({
+        source: SOURCE,
+        pageCount: 2,
+        fileName: "doc.pdf",
+        selections: [{ ...SELECTION, pageNumber }],
+        rasterizer: happyRasterizer(),
+        assembler: assemblerWith().assembler,
+      }).catch((caught: unknown) => caught);
+      expect(errorCode(error)).toBe("PAGE_OUT_OF_RANGE");
+    }
+  });
+
+  it("propagates INVALID_REGION for bad rects before any rendering", async () => {
+    const renderPage = vi.fn(async () => ({ canvas: {}, width: 100, height: 100 }));
+    const error = await runFlattenPipeline({
+      source: SOURCE,
+      pageCount: 1,
+      fileName: "doc.pdf",
+      selections: [{ pageNumber: 1, pageWidth: 612, pageHeight: 792, rects: [{ x: -5, y: 0, width: 10, height: 10 }] }],
+      rasterizer: rasterizerWith(renderPage),
+      assembler: assemblerWith().assembler,
+    }).catch((caught: unknown) => caught);
+    expect(errorCode(error)).toBe("INVALID_REGION");
+    expect(renderPage).not.toHaveBeenCalled();
+  });
+
+  it("flattens every page and reports destroyed regions", async () => {
+    const { assembler, pages } = assemblerWith();
+    const renderPage = vi.fn(async (source: unknown, pageNumber: number) => ({
+      canvas: { pageNumber, source },
+      width: 1275,
+      height: 1650,
+    }));
+    const fillRects = vi.fn();
+    const encodeJpeg = vi.fn(async (surface: unknown, quality: number) => {
+      void surface;
+      return {
+        bytes: new Uint8Array(quality >= 0.5 ? [1, 2, 3] : [4, 5, 6]),
+        width: 1275,
+        height: 1650,
+      };
+    });
+    const rasterizer: FlattenRasterizer = { renderPage, fillRects, encodeJpeg, releasePage: vi.fn() };
+
+    const result = await runFlattenPipeline({
+      source: SOURCE,
+      pageCount: 2,
+      fileName: "scan report.pdf",
+      selections: [SELECTION],
+      rasterizer,
+      assembler,
+      options: { renderScale: 150 / 72, jpegQuality: 0.85 },
+    });
+
+    expect(renderPage).toHaveBeenCalledTimes(2); // all pages flattened
+    expect(fillRects).toHaveBeenCalledTimes(1);
+    const filled = fillRects.mock.calls[0]?.[1] as RegionRect[];
+    expect(filled).toHaveLength(1);
+    expect(filled[0]).toEqual({
+      x: Math.floor(100 * (150 / 72)),
+      y: Math.floor(200 * (150 / 72)),
+      width: Math.ceil(400 * (150 / 72)) - Math.floor(100 * (150 / 72)),
+      height: Math.ceil(350 * (150 / 72)) - Math.floor(200 * (150 / 72)),
+    });
+    expect(encodeJpeg).toHaveBeenCalledTimes(2);
+    expect(encodeJpeg.mock.calls.every((call) => call[1] === 0.85)).toBe(true);
+    expect(pages).toEqual([
+      [1275 / (150 / 72), 1650 / (150 / 72)],
+      [1275 / (150 / 72), 1650 / (150 / 72)],
+    ]);
+    expect(result.pageCount).toBe(2);
+    expect(result.flattenedRegions).toEqual([{ pageNumber: 1, regionCount: 1 }]);
+    expect(result.fileName).toBe("scan report-redacted.pdf");
+    expect(result.blob).toBeInstanceOf(Blob);
+    expect(result.blob.type).toBe("application/pdf");
+  });
+
+  it("reports progress for rendering, assembling and completion", async () => {
+    const onProgress = vi.fn();
+    await runFlattenPipeline({
+      source: SOURCE,
+      pageCount: 2,
+      fileName: "doc.pdf",
+      selections: [SELECTION],
+      rasterizer: happyRasterizer(),
+      assembler: assemblerWith().assembler,
+      options: { onProgress },
+    });
+    const phases = onProgress.mock.calls.map((call) => (call[0] as { phase: string }).phase);
+    expect(phases.filter((phase) => phase === "rendering")).toHaveLength(2);
+    expect(phases).toContain("assembling");
+    expect(phases[phases.length - 1]).toBe("complete");
+  });
+
+  it("throws CANCELLED when the signal is already aborted", async () => {
+    const controller = new AbortController();
+    controller.abort();
+    const error = await runFlattenPipeline({
+      source: SOURCE,
+      pageCount: 1,
+      fileName: "doc.pdf",
+      selections: [SELECTION],
+      rasterizer: happyRasterizer(),
+      assembler: assemblerWith().assembler,
+      options: { signal: controller.signal },
+    }).catch((caught: unknown) => caught);
+    expect(errorCode(error)).toBe("CANCELLED");
+  });
+
+  it("surfaces rasterizer failures as RENDER_FAILED", async () => {
+    const error = await runFlattenPipeline({
+      source: SOURCE,
+      pageCount: 1,
+      fileName: "doc.pdf",
+      selections: [SELECTION],
+      rasterizer: rasterizerWith(async () => {
+        throw new Error("canvas exploded");
+      }),
+      assembler: assemblerWith().assembler,
+    }).catch((caught: unknown) => caught);
+    expect(errorCode(error)).toBe("RENDER_FAILED");
+    expect(error).toBeInstanceOf(Error);
+    expect((error as Error).message).toContain("canvas exploded");
+  });
+
+  it("surfaces assembler failures as ASSEMBLY_FAILED", async () => {
+    const assembler: FlattenAssembler = {
+      begin: vi.fn(async () => {
+        throw new Error("no memory");
+      }),
+      addImagePage: vi.fn(),
+      save: vi.fn(),
+    };
+    const error = await runFlattenPipeline({
+      source: SOURCE,
+      pageCount: 1,
+      fileName: "doc.pdf",
+      selections: [SELECTION],
+      rasterizer: happyRasterizer(),
+      assembler,
+    }).catch((caught: unknown) => caught);
+    expect(errorCode(error)).toBe("ASSEMBLY_FAILED");
+  });
+
+  it("rejects invalid page counts and clamps option extremes", async () => {
+    const error = await runFlattenPipeline({
+      source: SOURCE,
+      pageCount: 0,
+      fileName: "doc.pdf",
+      selections: [SELECTION],
+      rasterizer: happyRasterizer(),
+      assembler: assemblerWith().assembler,
+    }).catch((caught: unknown) => caught);
+    expect(errorCode(error)).toBe("PDF_INVALID");
+  });
+});

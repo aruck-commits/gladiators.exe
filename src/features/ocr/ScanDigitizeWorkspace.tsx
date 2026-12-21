@@ -520,7 +520,7 @@ export function ScanDigitizeWorkspace() {
                       {active.status === "failed" ? (
                         <div className="rounded-xl border border-danger/35 bg-danger-soft p-4">
                           <p className="text-[13.5px] font-semibold text-danger">
-                            Page {active.pageNumber} failed
+                            Page {active.pageNumber} could not be processed
                           </p>
                           <p className="mt-1 text-[13px] text-ink-secondary">{active.error}</p>
                           <p className="mt-3 text-[12px] text-ink-muted">

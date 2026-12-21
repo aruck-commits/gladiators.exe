@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import OverviewPage from "@/app/overview/page";
 
 vi.mock("next/link", () => ({
@@ -29,21 +29,15 @@ describe("Workspace overview screen", () => {
     expect(newScan).toHaveAttribute("href", "/privacy-scan");
   });
 
-  it("quick navigation links only to real implemented pages", () => {
+  it("keeps no fake quick nav and routes primary actions to implemented pages", () => {
     render(<OverviewPage />);
 
-    const quickNav = screen.getByRole("navigation", { name: "Quick navigation" });
-    const expected = [
-      ["Overview", "/overview"],
-      ["Documents", "/documents"],
-      ["Scan", "/privacy-scan"],
-      ["Vault", "/vault"],
-      ["Share", "/sharing"],
-    ] as const;
-
-    for (const [label, href] of expected) {
-      expect(within(quickNav).getByRole("link", { name: label })).toHaveAttribute("href", href);
-    }
+    expect(screen.queryByRole("navigation", { name: "Quick navigation" })).toBeNull();
+    expect(screen.getByRole("link", { name: /Open workspace/ })).toHaveAttribute("href", "/documents");
+    expect(screen.getByRole("link", { name: /Run a privacy scan/ })).toHaveAttribute(
+      "href",
+      "/privacy-scan"
+    );
   });
 
   it("highlights the implemented workspace tools and honest detection disclaimer", () => {

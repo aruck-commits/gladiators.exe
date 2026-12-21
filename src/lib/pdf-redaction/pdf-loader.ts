@@ -1,0 +1,155 @@
+/**
+ * pdf.js loading for the redaction workspace, mirroring the OCR loader's
+ * worker setup and guardrails (≤ 25 MB / 30 pages, reused from OCR_FILE_LIMITS).
+ */
+
+import { OCR_FILE_LIMITS } from "@/lib/ocr";
+import { renderPageThumbnail } from "./canvas-io";
+import { extractImageRegions } from "./regions";
+import { PDFJS_IMAGE_OP_CODES } from "./pdfjs-ops";
+import {
+  RedactPdfError,
+  type OpenRedactPdfOptions,
+  type RasterizablePdf,
+  type RedactPdfDocument,
+  type RedactPdfPageInfo,
+  type RedactionRegion,
+} from "./types";
+
+/** Render density for export rasterization. */
+export const PDF_RENDER_DPI = 150;
+/** Device pixels per PDF point at 150 DPI. */
+export const PDF_RENDER_SCALE = PDF_RENDER_DPI / 72;
+
+export function checkPdfFileBasics(file: { name: string; size: number }): void {
+  if (
+    !file ||
+    typeof file.name !== "string" ||
+    typeof file.size !== "number" ||
+    !Number.isFinite(file.size) ||
+    file.size <= 0
+  ) {
+    throw new RedactPdfError("INVALID_FILE", "Choose a non-empty PDF file.");
+  }
+  if (!file.name.toLowerCase().endsWith(".pdf")) {
+    throw new RedactPdfError("INVALID_FILE", "Only PDF files (.pdf) can be redacted on this page.");
+  }
+  if (file.size > OCR_FILE_LIMITS.maxPdfBytes) {
+    throw new RedactPdfError(
+      "FILE_TOO_LARGE",
+      `PDFs must be smaller than ${Math.round(OCR_FILE_LIMITS.maxPdfBytes / (1024 * 1024))} MB for local processing.`
+    );
+  }
+}
+
+async function checkPdfHeader(file: Blob): Promise<void> {
+  const header = new Uint8Array(await file.slice(0, 5).arrayBuffer());
+  const signature = new TextDecoder().decode(header);
+  if (!signature.startsWith("%PDF-")) {
+    throw new RedactPdfError("PDF_INVALID", "This file does not have a valid PDF signature.");
+  }
+}
+
+async function loadPdfDocument(file: File): Promise<RasterizablePdf> {
+  if (typeof window === "undefined" || typeof document === "undefined") {
+    throw new RedactPdfError("NOT_IN_BROWSER", "PDF redaction runs entirely in the browser.");
+  }
+  const pdfjs = await import("pdfjs-dist");
+  pdfjs.GlobalWorkerOptions.workerSrc = new URL(
+    "pdfjs-dist/build/pdf.worker.min.mjs",
+    import.meta.url
+  ).toString();
+  try {
+    const doc = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
+    return doc as unknown as RasterizablePdf;
+  } catch (error) {
+    const errorName = error instanceof Error ? error.name : "";
+    if (errorName === "PasswordException") {
+      throw new RedactPdfError(
+        "PDF_PASSWORD",
+        "This PDF is password-protected. Remove the password before redacting it here."
+      );
+    }
+    throw new RedactPdfError(
+      "PDF_INVALID",
+      `The PDF could not be opened: ${error instanceof Error ? error.message : "unknown error"}`
+    );
+  }
+}
+
+/**
+ * Open a PDF locally: validate, load with pdf.js, and derive auto-suggested
+ * image regions plus small thumbnails for every page. The pdf.js document is
+ * kept in the result for rasterization during export.
+ */
+export async function openRedactPdf(
+  file: File,
+  options: OpenRedactPdfOptions = {}
+): Promise<RedactPdfDocument> {
+  checkPdfFileBasics(file);
+  await checkPdfHeader(file);
+  const pdf = await loadPdfDocument(file);
+  const { signal, onProgress } = options;
+
+  try {
+    const total = pdf.numPages;
+    if (!Number.isInteger(total) || total < 1) {
+      throw new RedactPdfError("PDF_INVALID", "This PDF does not contain readable pages.");
+    }
+    if (total > OCR_FILE_LIMITS.maxPdfPages) {
+      throw new RedactPdfError(
+        "PAGE_LIMIT",
+        `PDFs are limited to ${OCR_FILE_LIMITS.maxPdfPages} pages for local redaction.`
+      );
+    }
+
+    const pages: RedactPdfPageInfo[] = [];
+    for (let pageNumber = 1; pageNumber <= total; pageNumber += 1) {
+      if (signal?.aborted) {
+        throw new RedactPdfError("CANCELLED", "Opening the PDF was cancelled.");
+      }
+      onProgress?.({
+        phase: "detecting",
+        current: pageNumber,
+        total,
+        message: `Reading page ${pageNumber} of ${total}…`,
+      });
+
+      const page = await pdf.getPage(pageNumber);
+      const viewport = page.getViewport({ scale: 1 });
+      if (typeof page.getOperatorList !== "function") {
+        throw new RedactPdfError("PDF_INVALID", "This PDF page does not expose a readable operator list.");
+      }
+      const ops = await page.getOperatorList();
+      const rects = extractImageRegions(
+        { fnArray: ops.fnArray, argsArray: ops.argsArray },
+        viewport,
+        PDFJS_IMAGE_OP_CODES
+      );
+      const regions: RedactionRegion[] = rects.map((rect, index) => ({
+        ...rect,
+        id: `p${pageNumber}-r${index}`,
+        pageNumber,
+        source: "detected" as const,
+      }));
+      const thumbnailUrl = await renderPageThumbnail(page).catch(() => null);
+      pages.push({
+        pageNumber,
+        width: viewport.width,
+        height: viewport.height,
+        thumbnailUrl,
+        regions,
+      });
+    }
+
+    onProgress?.({ phase: "complete", current: total, total, message: "PDF ready for region review." });
+    return { fileName: file.name, pageCount: total, pages, source: pdf };
+  } catch (error) {
+    try {
+      await pdf.cleanup?.();
+    } catch {
+      // Cleanup is best-effort during failure paths.
+    }
+    throw error;
+  }
+}

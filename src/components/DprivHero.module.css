@@ -878,6 +878,56 @@
   }
 }
 
+/* CONSTANT IDLE LIFE — redaction bars re-wipe each puzzle cycle and the
+   orange circle breathes, so the plate is never static. The independent
+   `scale` property composes with the transform-driven translations. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes dpriv-bar-wipe {
+    0% {
+      transform: scaleX(0.12);
+    }
+    5% {
+      transform: scaleX(1);
+    }
+    62% {
+      transform: scaleX(1);
+    }
+    68% {
+      transform: scaleX(0.12);
+    }
+    100% {
+      transform: scaleX(0.12);
+    }
+  }
+
+  .redactRows i {
+    transform-origin: left center;
+    animation: dpriv-bar-wipe 8.4s linear infinite;
+  }
+
+  .barId {
+    animation-delay: 0.35s;
+  }
+
+  .barAddress {
+    animation-delay: 0.7s;
+  }
+
+  @keyframes dpriv-circle-breathe {
+    0%,
+    100% {
+      scale: 1;
+    }
+    50% {
+      scale: 1.05;
+    }
+  }
+
+  .orangeCircle {
+    animation: dpriv-circle-breathe 8.4s ease-in-out infinite;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .face,
   .orangeCircle,
@@ -887,5 +937,10 @@
   .brandLockup {
     transform: none !important;
     transition: none !important;
+  }
+
+  .redactRows i,
+  .orangeCircle {
+    animation: none !important;
   }
 }

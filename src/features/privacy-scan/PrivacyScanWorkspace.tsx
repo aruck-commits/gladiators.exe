@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Filter, RefreshCw, ScanSearch, ShieldCheck, Trash2, X } from "lucide-react";
+import { Filter, RefreshCw, ScanSearch, ShieldCheck, SquareDashed, Trash2, X } from "lucide-react";
 import { redactText, scanText } from "@/lib/privacy-engine";
 import { interpretPrivacyInstruction } from "@/lib/privacy-engine";
 import type { FindingCategory, RedactionResult, ScanResult } from "@/lib/privacy-engine";
@@ -18,7 +18,7 @@ import { consumePrivacyScanDraft } from "./scanHandoff";
 type Stage = "input" | "scanning" | "results" | "output";
 
 interface Notice {
-  tone: "danger" | "warning";
+  tone: "danger" | "warning" | "info";
   message: string;
 }
 
@@ -117,6 +117,84 @@ export function PrivacyScanWorkspace() {
     },
     [scanResult]
   );
+
+  /** One-click redaction of manually selected text, reusing the engine's
+   * custom-phrase rule so the redaction is a real replacement. */
+  const handleRedactSelection = useCallback(() => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+    const start = textarea.selectionStart ?? 0;
+    const end = textarea.selectionEnd ?? 0;
+    if (start === end) {
+      setNotice({
+        tone: "warning",
+        message: "Select some text in the document first, then press Redact selection.",
+      });
+      return;
+    }
+    const value = inputText.slice(start, end).trim();
+    if (!value) {
+      setNotice({
+        tone: "warning",
+        message: "The selected text is only whitespace — select the characters to hide.",
+      });
+      return;
+    }
+    // Already detected? Just select those findings and open results.
+    if (scanResult) {
+      const existing = scanResult.findings.filter(
+        (finding) => finding.value.toLowerCase() === value.toLowerCase()
+      );
+      if (existing.length > 0) {
+        setSelectedIds((previous) => [
+          ...new Set([...previous, ...existing.map((finding) => finding.id)]),
+        ]);
+        setStage("results");
+        setNotice(null);
+        return;
+      }
+    }
+    const rule = { value, category: "CUSTOM_PHRASE" as const };
+    const nextRules = customRules.some((existing) => existing.value.toLowerCase() === value.toLowerCase())
+      ? customRules
+      : [...customRules, rule];
+    setCustomRules(nextRules);
+    setNotice(null);
+    setCopyState("idle");
+    setDownloadState("idle");
+    setStage("scanning");
+    timerRef.current = window.setTimeout(() => {
+      timerRef.current = null;
+      try {
+        const result = scanText(inputText, { includeAdvanced: true, customRules: nextRules });
+        const manualHits = result.findings.filter(
+          (finding) => finding.value.toLowerCase() === value.toLowerCase()
+        );
+        setScanResult(result);
+        setSelectedIds(
+          result.findings
+            .filter((finding) => finding.confidence === undefined || finding.confidence >= 0.75)
+            .map((finding) => finding.id)
+        );
+        setDismissedIds([]);
+        setActiveCategory("ALL");
+        setRedactionResult(null);
+        setStage("results");
+        setNotice({
+          tone: "info",
+          message:
+            manualHits.length > 0
+              ? `Manual redaction added — ${manualHits.length} occurrence${manualHits.length === 1 ? "" : "s"} selected.`
+              : "Manual redaction rule added.",
+        });
+      } catch (error) {
+        setScanResult(null);
+        setSelectedIds([]);
+        setNotice({ tone: "danger", message: describeEngineError(error, "scan") });
+        setStage("input");
+      }
+    }, 0);
+  }, [customRules, inputText, scanResult]);
 
   const handleRedact = useCallback(() => {
     if (!scanResult) return;
@@ -477,6 +555,16 @@ export function PrivacyScanWorkspace() {
                 </span>
               )}
               <Button
+                variant="secondary"
+                size="sm"
+                leadingIcon={<SquareDashed className="size-3.5" aria-hidden="true" />}
+                onClick={handleRedactSelection}
+                disabled={stage === "scanning" || inputText.length === 0}
+                title="Select text in the document above, then press this to redact it immediately"
+              >
+                Redact selection
+              </Button>
+              <Button
                 variant="primary"
                 leadingIcon={<ScanSearch className="size-4" aria-hidden="true" />}
                 onClick={handleScan}
@@ -561,7 +649,12 @@ export function PrivacyScanWorkspace() {
                   </div>
                 </div>
                 <div className="min-h-[320px] flex-1 px-4 py-3.5">
-                  <HighlightedText sourceText={scanResult.sourceText} findings={findings} />
+                  <HighlightedText
+                  sourceText={scanResult.sourceText}
+                  findings={findings}
+                  selectedIds={selectedIds}
+                  onFindingToggle={handleToggleFinding}
+                />
                 </div>
               </section>
 
@@ -585,8 +678,9 @@ export function PrivacyScanWorkspace() {
             <section className="rounded-xl border border-dashed border-line bg-panel px-6 py-10 text-center">
               <h3 className="text-[15px] font-semibold text-ink">No findings detected</h3>
               <p className="mx-auto mt-2 max-w-md text-[13px] leading-6 text-ink-secondary">
-                The scan did not find any email addresses or phone numbers in this text. Detection
-                is not exhaustive — please review the content yourself before sharing it.
+                Nothing matched the current detectors in this text. Detection is a smart first
+                pass and remains not exhaustive — a quick read-through before sharing is always
+                good practice.
               </p>
               <div className="mt-5 flex justify-center gap-2">
                 <Button
@@ -608,9 +702,9 @@ export function PrivacyScanWorkspace() {
           )}
 
           <InlineNotice tone="warning">
-            Findings are <strong className="font-semibold text-ink">not exhaustive</strong>.
-            Detection covers email addresses and phone numbers only and may miss or misclassify
-            text — review every finding and the final output yourself.
+            Detection is a smart first pass and is <strong className="font-semibold text-ink">not
+            exhaustive</strong> — a quick look over the findings and the final output before
+            sharing keeps everything fully in your control.
           </InlineNotice>
         </div>
       )}
@@ -629,8 +723,9 @@ export function PrivacyScanWorkspace() {
             onClear={handleClear}
           />
           <InlineNotice tone="warning">
-            Redaction only affects the findings you selected. Detection is not exhaustive — review
-            the original and redacted text side by side before sharing.
+            Only the values you selected were replaced. Since detection is not exhaustive, a
+            short side-by-side check of the original and redacted text is recommended before
+            sharing.
           </InlineNotice>
         </div>
       )}
