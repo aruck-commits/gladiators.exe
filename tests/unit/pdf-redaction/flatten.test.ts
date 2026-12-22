@@ -37,11 +37,11 @@ function rasterizerWith(
 function assemblerWith(replacedCount = 0): {
   assembler: FlattenAssembler;
   pages: Array<[number, number]>;
-  copiedPages: number[];
+  replacedPages: number[];
   blackoutCalls: Array<{ pageIndex: number; names: readonly string[] }>;
 } {
   const pages: Array<[number, number]> = [];
-  const copiedPages: number[] = [];
+  const replacedPages: number[] = [];
   const blackoutCalls: Array<{ pageIndex: number; names: readonly string[] }> = [];
   const assembler: FlattenAssembler = {
     begin: vi.fn(async () => undefined),
@@ -52,12 +52,13 @@ function assemblerWith(replacedCount = 0): {
       blackoutCalls.push({ pageIndex, names: jobs.map((job) => job.name) });
       return replacedCount;
     }),
-    addOriginalPage: vi.fn(async (pageIndex: number) => {
-      copiedPages.push(pageIndex);
+    addOriginalPage: vi.fn(async () => undefined),
+    replacePageWithImage: vi.fn(async (pageIndex: number) => {
+      replacedPages.push(pageIndex);
     }),
     save: vi.fn(async () => new Uint8Array([0x25, 0x50, 0x44, 0x46])),
   };
-  return { assembler, pages, copiedPages, blackoutCalls };
+  return { assembler, pages, replacedPages, blackoutCalls };
 }
 
 const SELECTION: FlattenSelection = {
@@ -262,7 +263,7 @@ describe("runFlattenPipeline", () => {
   });
 
   it("blackouts image objects on image-only pages and copies their text layer", async () => {
-    const { assembler, copiedPages, blackoutCalls } = assemblerWith(2);
+    const { assembler, replacedPages, blackoutCalls } = assemblerWith(2);
     const renderPage = vi.fn(async () => ({ canvas: {}, width: 1275, height: 1650 }));
     const imageSelection: FlattenSelection = {
       ...SELECTION,
@@ -286,7 +287,7 @@ describe("runFlattenPipeline", () => {
     });
 
     expect(blackoutCalls).toEqual([{ pageIndex: 0, names: ["Im1", "Im2"] }]);
-    expect(copiedPages).toEqual([0, 1]);
+    expect(replacedPages).toEqual([]); // no page is rasterized or replaced
     expect(renderPage).not.toHaveBeenCalled();
     expect(result.keptTextPages).toEqual([1, 2]);
     expect(result.flattenedPages).toEqual([]);
@@ -295,7 +296,7 @@ describe("runFlattenPipeline", () => {
   });
 
   it("falls back to flattening a page when no image objects could be replaced", async () => {
-    const { assembler, copiedPages } = assemblerWith(0); // nothing replaceable
+    const { assembler, replacedPages } = assemblerWith(0); // nothing replaceable
     const renderPage = vi.fn(async () => ({ canvas: {}, width: 1275, height: 1650 }));
     const imageSelection: FlattenSelection = {
       ...SELECTION,
@@ -317,14 +318,14 @@ describe("runFlattenPipeline", () => {
       assembler,
     });
 
-    expect(copiedPages).toEqual([]);
+    expect(replacedPages).toEqual([0]); // page replaced with its redacted raster
     expect(renderPage).toHaveBeenCalledTimes(1);
     expect(result.flattenedPages).toEqual([1]);
     expect(result.keptTextPages).toEqual([]);
   });
 
   it("flattens only the text pages in a mixed document and copies the rest", async () => {
-    const { assembler, copiedPages, blackoutCalls } = assemblerWith(1);
+    const { assembler, replacedPages, blackoutCalls } = assemblerWith(1);
     const renderPage = vi.fn(async () => ({ canvas: {}, width: 1275, height: 1650 }));
 
     const result = await runFlattenPipeline({
@@ -345,8 +346,7 @@ describe("runFlattenPipeline", () => {
     });
 
     expect(blackoutCalls).toEqual([{ pageIndex: 0, names: ["Im1"] }]);
-    expect(copiedPages).toEqual([0]);
-    expect(renderPage).toHaveBeenCalledTimes(1); // only page 2 (text) rasterized
+    expect(replacedPages).toEqual([1]); // only page 2 (text) rasterized in place
     expect(result.keptTextPages).toEqual([1]);
     expect(result.flattenedPages).toEqual([2]);
   });
@@ -416,6 +416,7 @@ describe("runFlattenPipeline", () => {
       addImagePage: vi.fn(),
       blackoutImages: vi.fn(async () => 0),
       addOriginalPage: vi.fn(),
+      replacePageWithImage: vi.fn(),
       save: vi.fn(),
     };
     const error = await runFlattenPipeline({

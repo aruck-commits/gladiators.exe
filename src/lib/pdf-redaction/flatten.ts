@@ -80,6 +80,17 @@ export interface FlattenAssembler {
   blackoutImages(pageIndex: number, jobs: readonly ImageBlackoutJob[]): Promise<number>;
   /** Append the original (already blacked) page, preserving its text layer. */
   addOriginalPage(pageIndex: number): Promise<void>;
+  /**
+   * MIXED mode only: replace the original page at `pageIndex` with a new page
+   * of `width`×`height` points showing the rasterized JPEG full-bleed,
+   * destroying the page's original content and image data in place.
+   */
+  replacePageWithImage(
+    pageIndex: number,
+    width: number,
+    height: number,
+    jpeg: { bytes: Uint8Array; width: number; height: number }
+  ): Promise<void>;
   save(): Promise<Uint8Array>;
 }
 
@@ -301,7 +312,10 @@ export async function runFlattenPipeline(input: FlattenPipelineInput): Promise<F
       });
 
       if (strategy === "keep") {
-        await assembler.addOriginalPage(pageIndex);
+        // MIXED mode: the page already exists in place — nothing to do.
+        if (forceFlattenAll) {
+          // Unreachable by strategy decision, kept for type completeness.
+        }
         keptTextPages.push(pageNumber);
         continue;
       }
@@ -318,7 +332,6 @@ export async function runFlattenPipeline(input: FlattenPipelineInput): Promise<F
           }
         }
         if (jobs.length > 0 && replaced === jobs.length) {
-          await assembler.addOriginalPage(pageIndex);
           keptTextPages.push(pageNumber);
           blackedImageObjects += replaced;
           if (selection) {
@@ -330,20 +343,31 @@ export async function runFlattenPipeline(input: FlattenPipelineInput): Promise<F
         // flattening so the selected region is still destroyed.
       }
 
-      // Flatten this page.
+      // Flatten this page in place (text on this page stops being selectable).
       const rasterized = await rasterizer.renderPage(source, pageNumber, renderScale);
       try {
-        if (selection && selection.rects.length > 0) {
-          const pixelRects = selection.rects
-            .map((rect) => scaleRegionToPixels(rect, renderScale, rasterized))
-            .filter((rect) => rect.width > 0 && rect.height > 0);
+        const pixelRects =
+          selection && selection.rects.length > 0
+            ? selection.rects
+                .map((rect) => scaleRegionToPixels(rect, renderScale, rasterized))
+                .filter((rect) => rect.width > 0 && rect.height > 0)
+            : [];
+        if (pixelRects.length > 0 && selection) {
           rasterizer.fillRects(rasterized.canvas, pixelRects);
           flattenedRegions.push({ pageNumber, regionCount: selection.rects.length });
         }
         const jpeg = await rasterizer.encodeJpeg(rasterized.canvas, jpegQuality);
-        const pageWidth = rasterized.width / renderScale;
-        const pageHeight = rasterized.height / renderScale;
-        await assembler.addImagePage(pageWidth, pageHeight, jpeg);
+        rasterizer.releasePage?.(rasterized.canvas);
+        if (forceFlattenAll) {
+          await assembler.addImagePage(jpeg.width / renderScale, jpeg.height / renderScale, jpeg);
+        } else {
+          await assembler.replacePageWithImage(
+            pageIndex,
+            rasterized.width / renderScale,
+            rasterized.height / renderScale,
+            jpeg
+          );
+        }
         flattenedPages.push(pageNumber);
       } finally {
         rasterizer.releasePage?.(rasterized.canvas);
