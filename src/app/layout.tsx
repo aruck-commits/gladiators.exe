@@ -26,10 +26,13 @@ export const metadata: Metadata = {
 /**
  * Blocking pre-paint theme script. Reads the persisted settings and sets
  * data-theme / data-density / data-reduce-motion on <html> before first paint
- * so a light-theme user never sees a dark flash. No eval, no external calls;
- * the storage key must stay in sync with src/lib/settings/settings-types.ts.
+ * so a light-theme user never sees a dark flash. The landing hero theme is a
+ * separate, independent preference (data-hero-theme / dpriv.landing-theme.v1).
+ * No eval, no external calls;
+ * the storage keys must stay in sync with src/lib/settings/settings-types.ts
+ * and src/lib/landing-theme.ts.
  */
-const THEME_BOOTSTRAP = `(function(){try{var s=JSON.parse(localStorage.getItem("dpriv.settings.v1")||"{}");var r=document.documentElement;var m=window.matchMedia;var t=s.theme==="light"?"light":s.theme==="dark"?"dark":s.theme==="system"&&m&&m("(prefers-color-scheme: dark)").matches?"dark":"dark";r.dataset.theme=t;r.dataset.density=s.density==="comfortable"?"comfortable":"compact";var rm=s.reduceMotion==="on"?"on":s.reduceMotion==="off"?"off":m&&m("(prefers-reduced-motion: reduce)").matches?"on":"off";r.dataset.reduceMotion=rm;}catch(e){var r2=document.documentElement;r2.dataset.theme="dark";r2.dataset.density="compact";r2.dataset.reduceMotion="off";}})();`;
+const THEME_BOOTSTRAP = `(function(){try{var s=JSON.parse(localStorage.getItem("dpriv.settings.v1")||"{}");var r=document.documentElement;var m=window.matchMedia;var t=s.theme==="light"?"light":s.theme==="dark"?"dark":s.theme==="system"&&m&&m("(prefers-color-scheme: dark)").matches?"dark":"dark";r.dataset.theme=t;r.dataset.density=s.density==="comfortable"?"comfortable":"compact";var rm=s.reduceMotion==="on"?"on":s.reduceMotion==="off"?"off":m&&m("(prefers-reduced-motion: reduce)").matches?"on":"off";r.dataset.reduceMotion=rm;var h=localStorage.getItem("dpriv.landing-theme.v1")==="light"?"light":"dark";r.dataset.heroTheme=h;}catch(e){var r2=document.documentElement;r2.dataset.theme="dark";r2.dataset.density="compact";r2.dataset.reduceMotion="off";r2.dataset.heroTheme="dark";}})();`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

@@ -6,7 +6,8 @@
 
   /* Theme-reactive roles. Dark is the default so the landing matches the
      dark workspace; the light cream look is restored under
-     [data-theme="light"] below. */
+     [data-hero-theme="light"] below — a preference independent from the
+     workspace theme (Settings → Appearance). */
   --hero-paper: #111111;
   --hero-ink: #f2efe8;
   /* Hairline base colour. The per-rule alpha ladder of the original cream
@@ -33,7 +34,7 @@
 }
 
 /* Light theme restores the original cream editorial palette exactly. */
-:global([data-theme="light"]) .hero {
+:global([data-hero-theme="light"]) .hero {
   --hero-paper: #f2efe8;
   --hero-ink: #111111;
   --hero-line: #111111;
