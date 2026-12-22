@@ -30,6 +30,23 @@ function require2dContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
 }
 
 /**
+ * pdf.js `page.render()` returns a `RenderTask`, not a Promise, and in
+ * pdfjs-dist 6.x the task is NOT thenable — `await render(...)` returns at
+ * once, before any pixels are painted. Consuming the canvas at that point
+ * yields a blank white raster (the bug behind blank redacted exports).
+ * Await the task's internal `promise`; fall back to awaiting the value
+ * itself for pdf.js versions that return a real promise.
+ */
+export async function awaitRenderCompletion(task: unknown): Promise<void> {
+  const promise = (task as { promise?: unknown } | null)?.promise;
+  if (promise instanceof Promise) {
+    await promise;
+  } else if (task instanceof Promise) {
+    await task;
+  }
+}
+
+/**
  * Precise (crop-style) image edit: decode the original JPEG bytes, paint the
  * given image-pixel rects solid black, and re-encode as JPEG. Throws on any
  * failure so the caller can fall back to a whole-object blackout.
@@ -100,7 +117,7 @@ export function createBrowserRasterizer(): FlattenRasterizer {
         // Fill white first so pages without a background are not transparent-black.
         context.fillStyle = "#ffffff";
         context.fillRect(0, 0, width, height);
-        await page.render({ canvas, canvasContext: context, viewport });
+        await awaitRenderCompletion(page.render({ canvas, canvasContext: context, viewport }));
         return { canvas, width, height };
       } catch (error) {
         throw renderingFailed(error);
@@ -173,7 +190,7 @@ export async function renderPageThumbnail(
   try {
     context.fillStyle = "#ffffff";
     context.fillRect(0, 0, canvas.width, canvas.height);
-    await page.render({ canvas, canvasContext: context, viewport });
+    await awaitRenderCompletion(page.render({ canvas, canvasContext: context, viewport }));
     return canvas.toDataURL("image/jpeg", 0.55);
   } catch {
     // Thumbnails are best-effort; the large preview will surface real errors.

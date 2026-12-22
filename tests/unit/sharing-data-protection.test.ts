@@ -137,7 +137,7 @@ describe("HTTP security headers", () => {
     expect(config).toContain("buildContentSecurityPolicy");
   });
 
-  it("keeps production CSP free of unsafe-eval while allowing Next dev tooling in development", async () => {
+  it("keeps production CSP strict while allowing PaddleOCR runtime eval and Next dev tooling", async () => {
     const { buildContentSecurityPolicy } = await import("../../src/lib/security/csp");
     const production = buildContentSecurityPolicy(false);
     const development = buildContentSecurityPolicy(true);
@@ -145,7 +145,11 @@ describe("HTTP security headers", () => {
     expect(production).toContain("default-src 'self'");
     expect(production).toContain("frame-ancestors 'none'");
     expect(production).toContain("object-src 'none'");
-    expect(production).not.toContain("unsafe-eval");
+    // 'unsafe-eval' is REQUIRED in production: PaddleOCR (Scan & Digitize)
+    // evaluates its model bootstrap at runtime, and without it the browser
+    // blocks OCR with a CSP violation. This is a documented tradeoff — the
+    // rest of the policy stays same-origin strict.
+    expect(production).toContain("'unsafe-eval'");
     expect(development).toContain("'unsafe-eval'");
     expect(development).toContain("object-src 'none'");
   });

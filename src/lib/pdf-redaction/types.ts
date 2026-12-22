@@ -132,11 +132,17 @@ export interface RedactPdfPageInfo {
 export interface RasterizablePage {
   getViewport(params: { scale: number }): ViewportSize;
   getOperatorList?(): Promise<PdfOperatorList>;
+  /**
+   * pdf.js `page.render()` returns a `RenderTask`, NOT a Promise. As of
+   * pdfjs-dist 6.x the task object is not thenable (no `then`), so awaiting
+   * it directly resolves immediately and races the actual canvas painting —
+   * producing blank exports. Always await `task.promise` instead.
+   */
   render(params: {
     canvasContext: CanvasRenderingContext2D;
     viewport: ViewportSize;
     canvas?: HTMLCanvasElement;
-  }): Promise<unknown>;
+  }): { promise: Promise<void> };
 }
 
 /** Structural subset of a pdf.js document proxy. */

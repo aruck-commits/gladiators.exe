@@ -555,10 +555,10 @@ export function PrivacyScanWorkspace() {
 
         <div className="grid gap-4 p-4 lg:grid-cols-2">
           <fieldset>
-            <legend className="text-[12px] font-medium text-ink">Custom information</legend>
+            <legend className="text-[12px] font-medium text-ink">Custom redaction values — add your own</legend>
             <div className="mt-2 flex gap-2">
               <label htmlFor="custom-privacy-rule" className="sr-only">
-                Custom phrase or keyword
+                Custom value to redact
               </label>
               <input
                 id="custom-privacy-rule"
@@ -570,7 +570,7 @@ export function PrivacyScanWorkspace() {
                     addCustomRule();
                   }
                 }}
-                placeholder="e.g. Project Falcon"
+                placeholder="e.g. rahul@gmail.com · 9876543210 · Project Falcon"
                 maxLength={120}
                 className="h-9 min-w-0 flex-1 rounded-lg border border-line bg-sidebar-bg px-3 text-[13px] text-ink placeholder:text-ink-muted hover:border-line-strong"
               />
@@ -599,7 +599,8 @@ export function PrivacyScanWorkspace() {
               </ul>
             )}
             <p className="mt-2 text-[11px] leading-4 text-ink-muted">
-              Exact phrases are matched case-insensitively and stay on this device.
+              Type any email, phone number, ID or phrase you want gone — matched exactly,
+              case-insensitively, and it never leaves this device.
             </p>
           </fieldset>
 

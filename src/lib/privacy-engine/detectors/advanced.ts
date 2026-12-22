@@ -39,7 +39,29 @@ function hasNearbyContext(text: string, start: number, words: readonly string[])
   return words.some((word) => context.includes(word));
 }
 
-const excludedNameWords = new Set(['Please', 'Forward', 'Invoice', 'Registration', 'Problem', 'Statement', 'Online', 'Discussion', 'Software', 'Development', 'Privacy', 'Scan', 'Document']);
+// Words that make a Capitalized phrase a heading/label, not a person's name.
+// Without these, every "Project Completion" or "Hour Hackathon" heading in a
+// document floods the findings list as a fake NAME (LOCAL_NLP) finding.
+const excludedNameWords = new Set([
+  'Please', 'Forward', 'Invoice', 'Registration', 'Problem', 'Statement', 'Statements',
+  'Online', 'Discussion', 'Software', 'Development', 'Privacy', 'Scan', 'Document',
+  'Documents', 'Hackathon', 'Evaluation', 'Criterion', 'Marks', 'Project', 'Projects',
+  'Completion', 'Feature', 'Features', 'Implementation', 'Information', 'Technology',
+  'Department', 'Hour', 'Student', 'Students', 'Team', 'Teams', 'Challenge', 'Challenges',
+  'Requirement', 'Requirements', 'Workflow', 'Prototype', 'Optional', 'Core', 'Period',
+  'Workspace', 'College', 'Arts', 'Science', 'Commerce', 'Innovation', 'Problematic',
+  'Certificate', 'Summary', 'Overview', 'Introduction', 'Conclusion', 'Appendix',
+]);
+
+/** True when the match sits at the start of a line (headings, list items). */
+function atLineStart(text: string, start: number): boolean {
+  for (let i = start - 1; i >= 0; i -= 1) {
+    const char = text[i];
+    if (char === ' ' || char === '\t') continue;
+    return char === '\n' || char === '\r';
+  }
+  return true;
+}
 
 export function detectNames(text: string): SensitiveFinding[] {
   const contextual = findPattern(text, {
@@ -53,7 +75,17 @@ export function detectNames(text: string): SensitiveFinding[] {
     pattern: /\b([A-Z][a-z]{2,}(?:[ \t]+[A-Z][a-z]{2,}){1,2})\b/g,
     confidence: 0.72,
     detector: 'LOCAL_NLP',
-    accept: (value) => value.split(/\s+/).every((word) => !excludedNameWords.has(word)),
+    accept: (value, source, start) => {
+      if (value.split(/\s+/).some((word) => excludedNameWords.has(word))) return false;
+      // Headings and labels ("Project Completion", "48-Hour Hackathon") are
+      // not person names — skip line-start matches and matches glued to a
+      // digit or label punctuation ("48-Hour", "#Security"). A comma before
+      // the phrase ("Regards, Alex Kumar") still counts as a name.
+      if (atLineStart(source, start)) return false;
+      const before = start > 0 ? source[start - 1] : '';
+      if (before && /[0-9\-#|/(]/.test(before)) return false;
+      return true;
+    },
   });
   return [...contextual, ...titleCase];
 }

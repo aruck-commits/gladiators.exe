@@ -11,6 +11,7 @@ import {
   toViewportRect,
 } from "./regions";
 import { PDFJS_IMAGE_OP_CODES } from "./pdfjs-ops";
+import { repairPdfBytes } from "./xref-repair";
 import {
   RedactPdfError,
   type OpenRedactPdfOptions,
@@ -95,7 +96,11 @@ export async function openRedactPdf(
 ): Promise<RedactPdfDocument> {
   checkPdfFileBasics(file);
   await checkPdfHeader(file);
-  const originalBytes = new Uint8Array(await file.arrayBuffer());
+  const rawBytes = new Uint8Array(await file.arrayBuffer());
+  // Repair pass first: files with a damaged xref table would otherwise load
+  // with silently dropped objects (empty pages in the exported output).
+  // The repaired bytes drive both pdf.js and the in-place assembler.
+  const originalBytes = repairPdfBytes(rawBytes);
   const pdf = await loadPdfFromBytes(originalBytes, file.name);
   const { signal, onProgress } = options;
 

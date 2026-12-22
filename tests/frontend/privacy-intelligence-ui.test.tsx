@@ -34,7 +34,7 @@ describe("Privacy Intelligence UI", () => {
   it("adds a custom phrase and uses the local instruction parser", async () => {
     const user = userEvent.setup();
     render(<PrivacyScanWorkspace />);
-    await user.type(screen.getByLabelText("Custom phrase or keyword"), "Project Falcon");
+    await user.type(screen.getByLabelText("Custom value to redact"), "Project Falcon");
     await user.click(screen.getByRole("button", { name: "Add rule" }));
     await user.type(screen.getByLabelText("Privacy instruction"), "hide emails and phone numbers");
     await user.click(screen.getByRole("button", { name: "Interpret" }));

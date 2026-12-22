@@ -1,14 +1,15 @@
 /**
  * Build the app-wide Content Security Policy.
  *
- * Next.js dev mode needs 'unsafe-eval' so React can reconstruct server error
- * stacks in the browser. Production builds keep the stricter script policy.
+ * 'unsafe-eval' is required in BOTH modes: PaddleOCR's WASM/JS loader
+ * evaluates its model bootstrap code at runtime, so production OCR fails
+ * with a CSP violation without it (Scan & Digitize error in the demo).
  * See node_modules/next/dist/docs/app/guides/content-security-policy.md.
  */
 export function buildContentSecurityPolicy(isDevelopment: boolean): string {
   return [
     "default-src 'self'",
-    `script-src 'self' 'unsafe-inline'${isDevelopment ? " 'unsafe-eval'" : ""}`,
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "connect-src 'self'",
