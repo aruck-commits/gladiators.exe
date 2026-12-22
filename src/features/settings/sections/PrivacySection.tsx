@@ -30,14 +30,14 @@ export function PrivacySection() {
       description="What DPRIV does and does not do with your data, plus redaction defaults."
     >
       <div className="grid gap-3 px-4 py-3 text-[12.5px] leading-5 text-ink-secondary lg:grid-cols-2">
-        <div className="rounded-lg border border-line-subtle bg-sidebar-bg/60 p-3">
+        <div className="min-w-0 break-words rounded-lg border border-line-subtle bg-sidebar-bg/60 p-3">
           <p className="text-[13px] font-medium text-ink">Processed locally</p>
           <p className="mt-1">
             Document text, PII detection and redaction run in your browser with pure TypeScript and
             Web Crypto. No server, telemetry, analytics or AI provider ever receives your text.
           </p>
         </div>
-        <div className="rounded-lg border border-line-subtle bg-sidebar-bg/60 p-3">
+        <div className="min-w-0 break-words rounded-lg border border-line-subtle bg-sidebar-bg/60 p-3">
           <p className="text-[13px] font-medium text-ink">What does leave the device</p>
           <p className="mt-1">
             Only if you share: an encrypted snapshot of one document goes to the Supabase storage
@@ -45,7 +45,7 @@ export function PrivacySection() {
             else is uploaded.
           </p>
         </div>
-        <div className="rounded-lg border border-line-subtle bg-sidebar-bg/60 p-3">
+        <div className="min-w-0 break-words rounded-lg border border-line-subtle bg-sidebar-bg/60 p-3">
           <p className="text-[13px] font-medium text-ink">Detection is heuristic</p>
           <p className="mt-1">
             PII detection is pattern-based and not exhaustive. Always review every finding before
@@ -53,7 +53,7 @@ export function PrivacySection() {
             complete anonymization.
           </p>
         </div>
-        <div className="rounded-lg border border-line-subtle bg-sidebar-bg/60 p-3">
+        <div className="min-w-0 break-words rounded-lg border border-line-subtle bg-sidebar-bg/60 p-3">
           <p className="text-[13px] font-medium text-ink">Recipients stay in control</p>
           <p className="mt-1">
             Anyone who can view a shared document can screenshot it, photograph the screen or copy

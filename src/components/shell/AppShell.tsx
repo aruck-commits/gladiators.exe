@@ -51,7 +51,26 @@ function WorkspaceShell({ pathname, children }: { pathname: string; children: Re
   }, [drawerOpen]);
 
   useEffect(() => {
-    void vaultRuntime.ensureReady();
+    // The vault metadata read opens IndexedDB. Deferring it past first paint
+    // keeps hydration and the page's own IndexedDB loads unblocked; the
+    // snapshot still loads and notifies subscribers afterwards.
+    let cancelled = false;
+    if (typeof window.requestIdleCallback === "function") {
+      const handle = window.requestIdleCallback(() => {
+        if (!cancelled) void vaultRuntime.ensureReady();
+      }, { timeout: 500 });
+      return () => {
+        cancelled = true;
+        window.cancelIdleCallback(handle);
+      };
+    }
+    const handle = window.setTimeout(() => {
+      if (!cancelled) void vaultRuntime.ensureReady();
+    }, 0);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(handle);
+    };
   }, []);
 
   // Auto-lock duration follows the Vault & Security settings; the timer is

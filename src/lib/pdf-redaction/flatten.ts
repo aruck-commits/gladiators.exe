@@ -1,17 +1,23 @@
 /**
- * Flatten pipeline for PDF image redaction.
+ * Mixed redaction pipeline for PDFs.
+ *
+ * Per-page strategy, decided by a pure function so it stays unit-testable:
+ * - "flatten":  the page is rasterized and re-assembled as an image. Used when
+ *   the user redacts text there (browser content-stream surgery is not
+ *   reliable enough to guarantee erasure) — text stops being selectable on
+ *   that page only.
+ * - "blackout": image XObjects painted on the page are replaced with black
+ *   pixel streams in place, and the page is copied with its original text
+ *   layer intact.
+ * - "keep":     nothing selected — page copied unchanged.
  *
  * The orchestrator is DOM-free and canvas-free: rasterization, pixel filling
  * and JPEG encoding are injected through `FlattenRasterizer`, and PDF
- * assembly through `FlattenAssembler`. That keeps the orchestration and all
- * validation unit-testable in jsdom with fake implementations.
- *
- * Guarantees enforced here:
+ * assembly through `FlattenAssembler`. Guarantees enforced here:
  * - every selected region rect is validated (finite, positive, within page);
  * - page indices are validated against the document;
- * - ALL pages are rasterized and re-assembled, so the whole output document
- *   has uniform flattened provenance and no original vector/image data of
- *   selected regions can survive.
+ * - no selected region survives: text regions are destroyed by flattening,
+ *   image regions by replacing their image objects with opaque black.
  */
 
 import { redactedFileName } from "./filenames";
@@ -20,6 +26,8 @@ import {
   type FlattenOptions,
   type FlattenResult,
   type FlattenedPageRegions,
+  type ImageBlackoutJob,
+  type PageRedactionStrategy,
   type RasterizablePdf,
   type RedactionProgress,
   type RegionRect,
@@ -51,13 +59,27 @@ export interface FlattenRasterizer {
 }
 
 export interface FlattenAssembler {
-  begin(title: string): Promise<void>;
+  /**
+   * Prepare the output document. `originalBytes` may be null in the
+   * full-flatten fallback, where no original page is ever copied.
+   */
+  begin(title: string, originalBytes: Uint8Array | null): Promise<void>;
   /** Add one page of `width`×`height` PDF points filled entirely with the JPEG. */
   addImagePage(
     width: number,
     height: number,
     jpeg: { bytes: Uint8Array; width: number; height: number }
   ): Promise<void>;
+  /**
+   * Redact the named image objects of the given (zero-based) original page.
+   * Each job carries the selected rectangles in PDF user space; supported
+   * JPEG objects are edited precisely (crop-style), others fall back to a
+   * whole-object blackout. Returns the number of jobs completed; anything
+   * short of `jobs.length` makes the caller flatten that page instead.
+   */
+  blackoutImages(pageIndex: number, jobs: readonly ImageBlackoutJob[]): Promise<number>;
+  /** Append the original (already blacked) page, preserving its text layer. */
+  addOriginalPage(pageIndex: number): Promise<void>;
   save(): Promise<Uint8Array>;
 }
 
@@ -67,13 +89,46 @@ export interface FlattenSelection {
   pageWidth: number;
   pageHeight: number;
   rects: RegionRect[];
+  /** Regions the user marked as covering text. */
+  textRegionCount: number;
+  /** Regions the user marked as covering picture content. */
+  imageRegionCount: number;
+}
+
+/** Static per-page facts needed to choose a strategy. */
+export interface PageStrategyFacts {
+  textRegionCount: number;
+  imageRegionCount: number;
+  hasInlineImages: boolean;
+}
+
+/**
+ * Decide how one page is redacted. Pure and deterministic.
+ * - any text region → flatten (cannot guarantee text erasure otherwise);
+ * - only image regions → blackout the image objects, keep the text layer;
+ *   pages that paint inline images fall back to flattening because inline
+ *   images are embedded in the content stream and cannot be replaced safely;
+ * - nothing selected → keep the page as-is.
+ */
+export function decidePageStrategy(facts: PageStrategyFacts): PageRedactionStrategy {
+  if (facts.textRegionCount > 0) return "flatten";
+  if (facts.imageRegionCount > 0) {
+    return facts.hasInlineImages ? "flatten" : "blackout";
+  }
+  return "keep";
 }
 
 export interface FlattenPipelineInput {
   source: RasterizablePdf;
   pageCount: number;
   fileName: string;
+  /** Original PDF file bytes; pages that keep their text are copied from these. */
+  originalBytes: Uint8Array;
   selections: FlattenSelection[];
+  /** Zero-based page index → image blackout jobs (object + mapped rects). */
+  imageJobsByPage: ReadonlyMap<number, readonly ImageBlackoutJob[]>;
+  /** Zero-based page index → true when the page paints inline images. */
+  inlineImagePages: ReadonlySet<number>;
   rasterizer: FlattenRasterizer;
   assembler: FlattenAssembler;
   options?: FlattenOptions;
@@ -142,11 +197,22 @@ function checkAborted(signal: AbortSignal | undefined): void {
 }
 
 /**
- * Pure-ish flatten orchestrator. Runs entirely against the injected
- * rasterizer and assembler, so it is fully testable in jsdom.
+ * Mixed orchestrator. Runs entirely against the injected rasterizer and
+ * assembler, so it is fully testable in jsdom.
  */
 export async function runFlattenPipeline(input: FlattenPipelineInput): Promise<FlattenResult> {
-  const { source, pageCount, fileName, selections, rasterizer, assembler, options } = input;
+  const {
+    source,
+    pageCount,
+    fileName,
+    originalBytes,
+    selections,
+    imageJobsByPage,
+    inlineImagePages,
+    rasterizer,
+    assembler,
+    options,
+  } = input;
 
   if (!Number.isInteger(pageCount) || pageCount < 1) {
     throw new RedactPdfError("PDF_INVALID", "This PDF does not contain readable pages.");
@@ -188,33 +254,83 @@ export async function runFlattenPipeline(input: FlattenPipelineInput): Promise<F
   const jpegQuality = clampNumber(optionsOrDefaults.jpegQuality ?? DEFAULT_JPEG_QUALITY, 0.1, 1);
   const onProgress = optionsOrDefaults.onProgress;
   const signal = optionsOrDefaults.signal;
+  const forceFlattenAll = optionsOrDefaults.forceFlattenAll === true;
   const selectionsByPage = new Map<number, FlattenSelection>(
     selections.map((selection) => [selection.pageNumber, selection])
   );
 
+  if (!forceFlattenAll && !(originalBytes instanceof Uint8Array && originalBytes.byteLength > 0)) {
+    throw new RedactPdfError("PDF_INVALID", "The original PDF bytes are unavailable for export.");
+  }
+
   try {
-    await assembler.begin(redactedFileName(fileName));
+    await assembler.begin(redactedFileName(fileName), forceFlattenAll ? null : originalBytes);
   } catch (error) {
     if (error instanceof RedactPdfError) throw error;
     throw new RedactPdfError("ASSEMBLY_FAILED", "The redacted PDF could not be initialized.");
   }
 
   const flattenedRegions: FlattenedPageRegions[] = [];
+  const keptTextPages: number[] = [];
+  const flattenedPages: number[] = [];
+  let blackedImageObjects = 0;
 
   try {
     for (let pageNumber = 1; pageNumber <= pageCount; pageNumber += 1) {
       checkAborted(signal);
+      const pageIndex = pageNumber - 1;
       const selection = selectionsByPage.get(pageNumber);
+      const strategy: PageRedactionStrategy = forceFlattenAll
+        ? "flatten"
+        : decidePageStrategy({
+            textRegionCount: selection?.textRegionCount ?? 0,
+            imageRegionCount: selection?.imageRegionCount ?? 0,
+            hasInlineImages: inlineImagePages.has(pageIndex),
+          });
+
       onProgress?.({
         phase: "rendering",
         current: pageNumber,
         total: pageCount,
         message:
-          selection && selection.rects.length > 0
-            ? `Redacting and flattening page ${pageNumber} of ${pageCount}…`
-            : `Flattening page ${pageNumber} of ${pageCount}…`,
+          strategy === "flatten"
+            ? `Redacting page ${pageNumber} of ${pageCount}…`
+            : strategy === "blackout"
+              ? `Redacting images on page ${pageNumber} — text stays selectable…`
+              : `Copying page ${pageNumber} of ${pageCount}…`,
       });
 
+      if (strategy === "keep") {
+        await assembler.addOriginalPage(pageIndex);
+        keptTextPages.push(pageNumber);
+        continue;
+      }
+
+      if (strategy === "blackout") {
+        const jobs = imageJobsByPage.get(pageIndex) ?? [];
+        let replaced = 0;
+        if (jobs.length > 0) {
+          try {
+            replaced = await assembler.blackoutImages(pageIndex, jobs);
+          } catch (error) {
+            if (error instanceof RedactPdfError) throw error;
+            replaced = 0;
+          }
+        }
+        if (jobs.length > 0 && replaced === jobs.length) {
+          await assembler.addOriginalPage(pageIndex);
+          keptTextPages.push(pageNumber);
+          blackedImageObjects += replaced;
+          if (selection) {
+            flattenedRegions.push({ pageNumber, regionCount: selection.rects.length });
+          }
+          continue;
+        }
+        // No replaceable image objects were found (unexpected) — fall back to
+        // flattening so the selected region is still destroyed.
+      }
+
+      // Flatten this page.
       const rasterized = await rasterizer.renderPage(source, pageNumber, renderScale);
       try {
         if (selection && selection.rects.length > 0) {
@@ -228,6 +344,7 @@ export async function runFlattenPipeline(input: FlattenPipelineInput): Promise<F
         const pageWidth = rasterized.width / renderScale;
         const pageHeight = rasterized.height / renderScale;
         await assembler.addImagePage(pageWidth, pageHeight, jpeg);
+        flattenedPages.push(pageNumber);
       } finally {
         rasterizer.releasePage?.(rasterized.canvas);
       }
@@ -243,6 +360,9 @@ export async function runFlattenPipeline(input: FlattenPipelineInput): Promise<F
       fileName: redactedFileName(fileName),
       pageCount,
       flattenedRegions,
+      keptTextPages,
+      flattenedPages,
+      blackedImageObjects,
     };
   } catch (error) {
     if (error instanceof RedactPdfError) throw error;

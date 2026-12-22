@@ -225,6 +225,17 @@ describe("Privacy and About honesty", () => {
   });
 });
 
+describe("Settings text overflow safety", () => {
+  it("wraps long read-only values inside their rows", async () => {
+    render(<SettingsWorkspace />);
+    await openSection("Workspace");
+    const value = screen.getByText(/Edits save about 0\.7 s after you stop typing/);
+    expect(value).toHaveClass("break-words", "min-w-0");
+    // The row's value column must be shrinkable so the span cannot overflow it.
+    expect(value.closest("dd")).toHaveClass("min-w-0");
+  });
+});
+
 describe("Sharing defaults prefill", () => {
   it("prefills the ShareDialog from saved sharing defaults", async () => {
     getSettingsService().set({

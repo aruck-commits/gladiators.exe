@@ -29,7 +29,7 @@ export function SettingsSection({
       <h2 id={`settings-${id}-heading`} className="text-[15px] font-semibold tracking-[-0.01em] text-ink">
         {title}
       </h2>
-      {description && <p className="mt-1 max-w-2xl text-[12.5px] leading-5 text-ink-muted">{description}</p>}
+      {description && <p className="mt-1 max-w-2xl text-[12.5px] leading-5 text-ink-muted break-words">{description}</p>}
       <div className="mt-3 rounded-xl border border-line bg-panel">
         <dl className="divide-y divide-line-subtle">{children}</dl>
       </div>
@@ -54,9 +54,10 @@ export function SettingsRow({
         <dt className="text-[13px] font-medium text-ink">
           {htmlFor ? <label htmlFor={htmlFor}>{label}</label> : label}
         </dt>
-        {description && <dd className="mt-0.5 text-[12px] leading-5 text-ink-muted">{description}</dd>}
+        {description && <dd className="mt-0.5 text-[12px] leading-5 text-ink-muted break-words">{description}</dd>}
       </div>
-      <dd className="flex min-h-9 shrink-0 items-center gap-2 sm:justify-end">{children}</dd>
+      {/* flex-1 keeps controls right-aligned while letting long read-only values wrap in place. */}
+      <dd className="flex min-h-9 min-w-0 items-center gap-2 sm:flex-1 sm:justify-end">{children}</dd>
     </div>
   );
 }
@@ -186,7 +187,7 @@ export function SettingsStatus({
         {items.map((item) => (
           <div key={item.label} className="flex items-baseline justify-between gap-3 sm:justify-start">
             <dt className="shrink-0 text-ink-muted">{item.label}</dt>
-            <dd className={`min-w-0 truncate font-medium ${item.tone ? toneClass[item.tone] : "text-ink"}`}>
+            <dd className={`min-w-0 break-words font-medium ${item.tone ? toneClass[item.tone] : "text-ink"}`}>
               {item.value}
             </dd>
           </div>
@@ -208,7 +209,7 @@ export function SettingsInfoRow({
 }) {
   return (
     <SettingsRow label={label} description={description}>
-      <span className="text-right text-[12.5px] leading-5 text-ink-secondary">{value}</span>
+      <span className="min-w-0 text-right text-[12.5px] leading-5 text-ink-secondary break-words">{value}</span>
     </SettingsRow>
   );
 }

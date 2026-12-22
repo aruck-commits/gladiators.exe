@@ -29,6 +29,61 @@ function require2dContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
   return context;
 }
 
+/**
+ * Precise (crop-style) image edit: decode the original JPEG bytes, paint the
+ * given image-pixel rects solid black, and re-encode as JPEG. Throws on any
+ * failure so the caller can fall back to a whole-object blackout.
+ */
+export async function editImageRegions(
+  imageBytes: Uint8Array,
+  rects: RegionRect[],
+  quality: number
+): Promise<Uint8Array> {
+  if (typeof createImageBitmap !== "function") {
+    throw new RedactPdfError("RENDER_FAILED", "This browser cannot decode embedded images.");
+  }
+  try {
+    const blob = new Blob([imageBytes as unknown as BlobPart], { type: "image/jpeg" });
+    const bitmap = await createImageBitmap(blob);
+    let canvas: HTMLCanvasElement | null = null;
+    try {
+      canvas = document.createElement("canvas");
+      canvas.width = bitmap.width;
+      canvas.height = bitmap.height;
+      const context = require2dContext(canvas);
+      context.drawImage(bitmap, 0, 0);
+      context.fillStyle = "#000000";
+      for (const rect of rects) {
+        if (rect.width <= 0 || rect.height <= 0) continue;
+        context.fillRect(rect.x, rect.y, rect.width, rect.height);
+      }
+      const out = await new Promise<Blob | null>((resolve) => {
+        try {
+          canvas?.toBlob(resolve, "image/jpeg", quality);
+        } catch {
+          resolve(null);
+        }
+      });
+      if (!out) {
+        throw new RedactPdfError("RENDER_FAILED", "The redacted image could not be re-encoded.");
+      }
+      return new Uint8Array(await out.arrayBuffer());
+    } finally {
+      bitmap.close();
+      if (canvas) {
+        canvas.width = 0;
+        canvas.height = 0;
+      }
+    }
+  } catch (error) {
+    if (error instanceof RedactPdfError) throw error;
+    throw new RedactPdfError(
+      "RENDER_FAILED",
+      `An embedded image could not be edited: ${error instanceof Error ? error.message : "unknown error"}`
+    );
+  }
+}
+
 /** Browser rasterizer: pdf.js render → solid black fills → JPEG bytes. */
 export function createBrowserRasterizer(): FlattenRasterizer {
   return {

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  decidePageStrategy,
   runFlattenPipeline,
   scaleRegionToPixels,
   validateRegionRect,
@@ -7,7 +8,7 @@ import {
   type FlattenRasterizer,
   type FlattenSelection,
 } from "@/lib/pdf-redaction/flatten";
-import { RedactPdfError, type RegionRect } from "@/lib/pdf-redaction/types";
+import { RedactPdfError, type ImageBlackoutJob, type RegionRect } from "@/lib/pdf-redaction/types";
 
 function errorCode(error: unknown): string | null {
   if (error instanceof RedactPdfError) return error.code;
@@ -18,6 +19,7 @@ function errorCode(error: unknown): string | null {
 }
 
 const SOURCE = { numPages: 2, getPage: vi.fn() };
+const ORIGINAL_BYTES = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d]);
 
 function rasterizerWith(
   renderPage: FlattenRasterizer["renderPage"],
@@ -32,16 +34,30 @@ function rasterizerWith(
   };
 }
 
-function assemblerWith(): { assembler: FlattenAssembler; pages: Array<[number, number]> } {
+function assemblerWith(replacedCount = 0): {
+  assembler: FlattenAssembler;
+  pages: Array<[number, number]>;
+  copiedPages: number[];
+  blackoutCalls: Array<{ pageIndex: number; names: readonly string[] }>;
+} {
   const pages: Array<[number, number]> = [];
+  const copiedPages: number[] = [];
+  const blackoutCalls: Array<{ pageIndex: number; names: readonly string[] }> = [];
   const assembler: FlattenAssembler = {
     begin: vi.fn(async () => undefined),
     addImagePage: vi.fn(async (width: number, height: number) => {
       pages.push([width, height]);
     }),
+    blackoutImages: vi.fn(async (pageIndex: number, jobs: readonly ImageBlackoutJob[]) => {
+      blackoutCalls.push({ pageIndex, names: jobs.map((job) => job.name) });
+      return replacedCount;
+    }),
+    addOriginalPage: vi.fn(async (pageIndex: number) => {
+      copiedPages.push(pageIndex);
+    }),
     save: vi.fn(async () => new Uint8Array([0x25, 0x50, 0x44, 0x46])),
   };
-  return { assembler, pages };
+  return { assembler, pages, copiedPages, blackoutCalls };
 }
 
 const SELECTION: FlattenSelection = {
@@ -49,6 +65,8 @@ const SELECTION: FlattenSelection = {
   pageWidth: 612,
   pageHeight: 792,
   rects: [{ x: 100, y: 200, width: 300, height: 150 }],
+  textRegionCount: 1,
+  imageRegionCount: 0,
 };
 
 function happyRasterizer(): FlattenRasterizer {
@@ -104,17 +122,53 @@ describe("scaleRegionToPixels", () => {
   });
 });
 
+describe("decidePageStrategy", () => {
+  it("flattens pages with any text region", () => {
+    expect(decidePageStrategy({ textRegionCount: 1, imageRegionCount: 2, hasInlineImages: false })).toBe("flatten");
+  });
+
+  it("blackout keeps text when only image regions are selected", () => {
+    expect(decidePageStrategy({ textRegionCount: 0, imageRegionCount: 2, hasInlineImages: false })).toBe("blackout");
+  });
+
+  it("flattens image selections on pages that paint inline images", () => {
+    expect(decidePageStrategy({ textRegionCount: 0, imageRegionCount: 1, hasInlineImages: true })).toBe("flatten");
+  });
+
+  it("keeps pages without selections untouched", () => {
+    expect(decidePageStrategy({ textRegionCount: 0, imageRegionCount: 0, hasInlineImages: true })).toBe("keep");
+  });
+});
+
 describe("runFlattenPipeline", () => {
   it("throws NO_REGIONS_SELECTED when there is nothing to destroy", async () => {
     const error = await runFlattenPipeline({
       source: SOURCE,
       pageCount: 2,
       fileName: "doc.pdf",
+      originalBytes: ORIGINAL_BYTES,
       selections: [],
+      imageJobsByPage: new Map(),
+      inlineImagePages: new Set(),
       rasterizer: happyRasterizer(),
       assembler: assemblerWith().assembler,
     }).catch((caught: unknown) => caught);
     expect(errorCode(error)).toBe("NO_REGIONS_SELECTED");
+  });
+
+  it("throws PDF_INVALID when original bytes are missing for the mixed pipeline", async () => {
+    const error = await runFlattenPipeline({
+      source: SOURCE,
+      pageCount: 2,
+      fileName: "doc.pdf",
+      originalBytes: new Uint8Array(0),
+      selections: [SELECTION],
+      imageJobsByPage: new Map(),
+      inlineImagePages: new Set(),
+      rasterizer: happyRasterizer(),
+      assembler: assemblerWith().assembler,
+    }).catch((caught: unknown) => caught);
+    expect(errorCode(error)).toBe("PDF_INVALID");
   });
 
   it("throws PAGE_OUT_OF_RANGE for invalid page indices", async () => {
@@ -123,7 +177,10 @@ describe("runFlattenPipeline", () => {
         source: SOURCE,
         pageCount: 2,
         fileName: "doc.pdf",
+        originalBytes: ORIGINAL_BYTES,
         selections: [{ ...SELECTION, pageNumber }],
+        imageJobsByPage: new Map(),
+        inlineImagePages: new Set(),
         rasterizer: happyRasterizer(),
         assembler: assemblerWith().assembler,
       }).catch((caught: unknown) => caught);
@@ -137,7 +194,10 @@ describe("runFlattenPipeline", () => {
       source: SOURCE,
       pageCount: 1,
       fileName: "doc.pdf",
-      selections: [{ pageNumber: 1, pageWidth: 612, pageHeight: 792, rects: [{ x: -5, y: 0, width: 10, height: 10 }] }],
+      originalBytes: ORIGINAL_BYTES,
+      selections: [{ pageNumber: 1, pageWidth: 612, pageHeight: 792, rects: [{ x: -5, y: 0, width: 10, height: 10 }], textRegionCount: 1, imageRegionCount: 0 }],
+      imageJobsByPage: new Map(),
+      inlineImagePages: new Set(),
       rasterizer: rasterizerWith(renderPage),
       assembler: assemblerWith().assembler,
     }).catch((caught: unknown) => caught);
@@ -145,7 +205,7 @@ describe("runFlattenPipeline", () => {
     expect(renderPage).not.toHaveBeenCalled();
   });
 
-  it("flattens every page and reports destroyed regions", async () => {
+  it("flattens every page when forced and reports destroyed regions", async () => {
     const { assembler, pages } = assemblerWith();
     const renderPage = vi.fn(async (source: unknown, pageNumber: number) => ({
       canvas: { pageNumber, source },
@@ -167,10 +227,13 @@ describe("runFlattenPipeline", () => {
       source: SOURCE,
       pageCount: 2,
       fileName: "scan report.pdf",
+      originalBytes: ORIGINAL_BYTES,
       selections: [SELECTION],
+      imageJobsByPage: new Map(),
+      inlineImagePages: new Set(),
       rasterizer,
       assembler,
-      options: { renderScale: 150 / 72, jpegQuality: 0.85 },
+      options: { renderScale: 150 / 72, jpegQuality: 0.85, forceFlattenAll: true },
     });
 
     expect(renderPage).toHaveBeenCalledTimes(2); // all pages flattened
@@ -194,6 +257,98 @@ describe("runFlattenPipeline", () => {
     expect(result.fileName).toBe("scan report-redacted.pdf");
     expect(result.blob).toBeInstanceOf(Blob);
     expect(result.blob.type).toBe("application/pdf");
+    expect(result.flattenedPages).toEqual([1, 2]);
+    expect(result.keptTextPages).toEqual([]);
+  });
+
+  it("blackouts image objects on image-only pages and copies their text layer", async () => {
+    const { assembler, copiedPages, blackoutCalls } = assemblerWith(2);
+    const renderPage = vi.fn(async () => ({ canvas: {}, width: 1275, height: 1650 }));
+    const imageSelection: FlattenSelection = {
+      ...SELECTION,
+      textRegionCount: 0,
+      imageRegionCount: 1,
+    };
+
+    const result = await runFlattenPipeline({
+      source: SOURCE,
+      pageCount: 2,
+      fileName: "doc.pdf",
+      originalBytes: ORIGINAL_BYTES,
+      selections: [imageSelection],
+      imageJobsByPage: new Map([[0, [
+        { name: "Im1", matrix: [2, 0, 0, 2, 0, 0], pdfRects: [{ x: 100, y: 400, width: 300, height: 150 }] },
+        { name: "Im2", matrix: [2, 0, 0, 2, 0, 0], pdfRects: [{ x: 100, y: 400, width: 300, height: 150 }] },
+      ]]]),
+      inlineImagePages: new Set(),
+      rasterizer: rasterizerWith(renderPage),
+      assembler,
+    });
+
+    expect(blackoutCalls).toEqual([{ pageIndex: 0, names: ["Im1", "Im2"] }]);
+    expect(copiedPages).toEqual([0, 1]);
+    expect(renderPage).not.toHaveBeenCalled();
+    expect(result.keptTextPages).toEqual([1, 2]);
+    expect(result.flattenedPages).toEqual([]);
+    expect(result.blackedImageObjects).toBe(2);
+    expect(result.flattenedRegions).toEqual([{ pageNumber: 1, regionCount: 1 }]);
+  });
+
+  it("falls back to flattening a page when no image objects could be replaced", async () => {
+    const { assembler, copiedPages } = assemblerWith(0); // nothing replaceable
+    const renderPage = vi.fn(async () => ({ canvas: {}, width: 1275, height: 1650 }));
+    const imageSelection: FlattenSelection = {
+      ...SELECTION,
+      textRegionCount: 0,
+      imageRegionCount: 1,
+    };
+
+    const result = await runFlattenPipeline({
+      source: SOURCE,
+      pageCount: 1,
+      fileName: "doc.pdf",
+      originalBytes: ORIGINAL_BYTES,
+      selections: [imageSelection],
+      imageJobsByPage: new Map([[0, [
+        { name: "Im1", matrix: [2, 0, 0, 2, 0, 0], pdfRects: [{ x: 100, y: 400, width: 300, height: 150 }] },
+      ]]]),
+      inlineImagePages: new Set(),
+      rasterizer: rasterizerWith(renderPage),
+      assembler,
+    });
+
+    expect(copiedPages).toEqual([]);
+    expect(renderPage).toHaveBeenCalledTimes(1);
+    expect(result.flattenedPages).toEqual([1]);
+    expect(result.keptTextPages).toEqual([]);
+  });
+
+  it("flattens only the text pages in a mixed document and copies the rest", async () => {
+    const { assembler, copiedPages, blackoutCalls } = assemblerWith(1);
+    const renderPage = vi.fn(async () => ({ canvas: {}, width: 1275, height: 1650 }));
+
+    const result = await runFlattenPipeline({
+      source: SOURCE,
+      pageCount: 2,
+      fileName: "doc.pdf",
+      originalBytes: ORIGINAL_BYTES,
+      selections: [
+        { pageNumber: 1, pageWidth: 612, pageHeight: 792, rects: [{ x: 0, y: 0, width: 10, height: 10 }], textRegionCount: 0, imageRegionCount: 1 },
+        { pageNumber: 2, pageWidth: 612, pageHeight: 792, rects: [{ x: 0, y: 0, width: 10, height: 10 }], textRegionCount: 1, imageRegionCount: 0 },
+      ],
+      imageJobsByPage: new Map([[0, [
+        { name: "Im1", matrix: [2, 0, 0, 2, 0, 0], pdfRects: [{ x: 100, y: 400, width: 300, height: 150 }] },
+      ]]]),
+      inlineImagePages: new Set(),
+      rasterizer: rasterizerWith(renderPage),
+      assembler,
+    });
+
+    expect(blackoutCalls).toEqual([{ pageIndex: 0, names: ["Im1"] }]);
+    expect(copiedPages).toEqual([0]);
+    expect(renderPage).toHaveBeenCalledTimes(1); // only page 2 (text) rasterized
+    expect(result.keptTextPages).toEqual([1]);
+    expect(result.flattenedPages).toEqual([2]);
   });
 
   it("reports progress for rendering, assembling and completion", async () => {
@@ -202,10 +357,13 @@ describe("runFlattenPipeline", () => {
       source: SOURCE,
       pageCount: 2,
       fileName: "doc.pdf",
+      originalBytes: ORIGINAL_BYTES,
       selections: [SELECTION],
+      imageJobsByPage: new Map(),
+      inlineImagePages: new Set(),
       rasterizer: happyRasterizer(),
       assembler: assemblerWith().assembler,
-      options: { onProgress },
+      options: { onProgress, forceFlattenAll: true },
     });
     const phases = onProgress.mock.calls.map((call) => (call[0] as { phase: string }).phase);
     expect(phases.filter((phase) => phase === "rendering")).toHaveLength(2);
@@ -220,7 +378,10 @@ describe("runFlattenPipeline", () => {
       source: SOURCE,
       pageCount: 1,
       fileName: "doc.pdf",
+      originalBytes: ORIGINAL_BYTES,
       selections: [SELECTION],
+      imageJobsByPage: new Map(),
+      inlineImagePages: new Set(),
       rasterizer: happyRasterizer(),
       assembler: assemblerWith().assembler,
       options: { signal: controller.signal },
@@ -233,7 +394,10 @@ describe("runFlattenPipeline", () => {
       source: SOURCE,
       pageCount: 1,
       fileName: "doc.pdf",
+      originalBytes: ORIGINAL_BYTES,
       selections: [SELECTION],
+      imageJobsByPage: new Map(),
+      inlineImagePages: new Set(),
       rasterizer: rasterizerWith(async () => {
         throw new Error("canvas exploded");
       }),
@@ -250,13 +414,18 @@ describe("runFlattenPipeline", () => {
         throw new Error("no memory");
       }),
       addImagePage: vi.fn(),
+      blackoutImages: vi.fn(async () => 0),
+      addOriginalPage: vi.fn(),
       save: vi.fn(),
     };
     const error = await runFlattenPipeline({
       source: SOURCE,
       pageCount: 1,
       fileName: "doc.pdf",
+      originalBytes: ORIGINAL_BYTES,
       selections: [SELECTION],
+      imageJobsByPage: new Map(),
+      inlineImagePages: new Set(),
       rasterizer: happyRasterizer(),
       assembler,
     }).catch((caught: unknown) => caught);
@@ -268,7 +437,10 @@ describe("runFlattenPipeline", () => {
       source: SOURCE,
       pageCount: 0,
       fileName: "doc.pdf",
+      originalBytes: ORIGINAL_BYTES,
       selections: [SELECTION],
+      imageJobsByPage: new Map(),
+      inlineImagePages: new Set(),
       rasterizer: happyRasterizer(),
       assembler: assemblerWith().assembler,
     }).catch((caught: unknown) => caught);

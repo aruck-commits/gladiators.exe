@@ -1,10 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Filter, RefreshCw, ScanSearch, ShieldCheck, SquareDashed, Trash2, X } from "lucide-react";
+import { Filter, RefreshCw, ScanSearch, ShieldCheck, SquareDashed, Trash2, Upload, X } from "lucide-react";
 import { redactText, scanText } from "@/lib/privacy-engine";
 import { interpretPrivacyInstruction } from "@/lib/privacy-engine";
 import type { FindingCategory, RedactionResult, ScanResult } from "@/lib/privacy-engine";
+import { OcrError } from "@/lib/ocr/ocr-errors";
+import { extractPdfText } from "@/lib/ocr/pdf-extractor";
+import { OCR_FILE_LIMITS } from "@/lib/ocr/types";
+import { buildRedactedPdfBytes } from "./pdf-export";
 import { Button } from "@/components/ui/Button";
 import { InlineNotice } from "@/components/ui/InlineNotice";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -25,6 +29,40 @@ interface Notice {
 const PLACEHOLDER =
   "Paste or type the document text you want to review. Synthetic sample: “Please forward the invoice to priya.sharma@example.com or call +91 98765 43210 before Friday.” — placeholder text only, no real data.";
 
+/** File types accepted by the local Upload file affordance. */
+const UPLOAD_ACCEPT = ".txt,.md,.markdown,.pdf";
+const UPLOAD_FILE_LABEL = "Choose a .txt, .md, .markdown or .pdf file to read locally";
+const TEXT_UPLOAD_EXTENSIONS = new Set(["txt", "md", "markdown"]);
+
+function extensionOf(fileName: string): string {
+  const index = fileName.lastIndexOf(".");
+  return index === -1 ? "" : fileName.slice(index + 1).toLowerCase();
+}
+
+/** Fixed, content-free messages for file-read failures. Never embeds the
+ *  file name or its content, matching the engine error-message policy. */
+function describeFileError(error: unknown): string {
+  if (error instanceof OcrError) {
+    switch (error.code) {
+      case "PAGE_LIMIT":
+        return "That PDF has more pages than Privacy Scan supports (30 pages maximum). Try a shorter PDF or paste the text.";
+      case "PDF_INVALID":
+        return "That PDF could not be opened. It may be damaged or password-protected — try another PDF or paste the text.";
+      default:
+        break;
+    }
+  }
+  return "The file could not be read locally. Try a smaller text-based PDF, a .txt file, or paste the text directly.";
+}
+
+function extensionNotice(): Notice {
+  return {
+    tone: "danger",
+    message:
+      "Unsupported file type. Choose a .txt, .md, .markdown or .pdf file — the file is only read in this browser and is never uploaded.",
+  };
+}
+
 export function PrivacyScanWorkspace() {
   const [stage, setStage] = useState<Stage>("input");
   const [inputText, setInputText] = useState(() => consumePrivacyScanDraft() ?? "");
@@ -34,6 +72,7 @@ export function PrivacyScanWorkspace() {
   const [notice, setNotice] = useState<Notice | null>(null);
   const [copyState, setCopyState] = useState<TransferState>("idle");
   const [downloadState, setDownloadState] = useState<TransferState>("idle");
+  const [pdfState, setPdfState] = useState<TransferState>("idle");
   const [activeCategory, setActiveCategory] = useState<FindingCategory | "ALL">("ALL");
   const [dismissedIds, setDismissedIds] = useState<string[]>([]);
   const [replacementLabels, setReplacementLabels] = useState<Partial<Record<FindingCategory, string>>>({});
@@ -46,6 +85,7 @@ export function PrivacyScanWorkspace() {
 
   const timerRef = useRef<number | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const focusInputRef = useRef(false);
 
   // Never leave a pending scan running after unmount.
@@ -67,6 +107,7 @@ export function PrivacyScanWorkspace() {
     setNotice(null);
     setCopyState("idle");
     setDownloadState("idle");
+    setPdfState("idle");
 
     if (inputText.trim().length === 0) {
       setNotice({
@@ -162,6 +203,7 @@ export function PrivacyScanWorkspace() {
     setNotice(null);
     setCopyState("idle");
     setDownloadState("idle");
+    setPdfState("idle");
     setStage("scanning");
     timerRef.current = window.setTimeout(() => {
       timerRef.current = null;
@@ -216,6 +258,7 @@ export function PrivacyScanWorkspace() {
       setRedactionResult(result);
       setCopyState("idle");
       setDownloadState("idle");
+      setPdfState("idle");
       setStage("output");
     } catch (error) {
       setNotice({ tone: "danger", message: describeEngineError(error, "redact") });
@@ -290,6 +333,7 @@ export function PrivacyScanWorkspace() {
     setNotice(null);
     setCopyState("idle");
     setDownloadState("idle");
+    setPdfState("idle");
     focusInputRef.current = true;
     setStage("input");
   }, []);
@@ -306,6 +350,7 @@ export function PrivacyScanWorkspace() {
     setNotice(null);
     setCopyState("idle");
     setDownloadState("idle");
+    setPdfState("idle");
     focusInputRef.current = true;
     setStage("input");
   }, []);
@@ -330,6 +375,78 @@ export function PrivacyScanWorkspace() {
       if (notice) setNotice(null);
     },
     [scanResult, notice]
+  );
+
+  /** Local file upload: reads the file in the browser and fills the input
+   *  textarea. Nothing is ever uploaded — .txt/.md/.markdown use File.text();
+   *  .pdf uses the shared pdf.js text extractor (text layer only, no OCR). */
+  const handleFileSelected = useCallback(
+    async (selected: File | null | undefined) => {
+      const input = fileInputRef.current;
+      const resetInput = () => {
+        if (input) input.value = "";
+      };
+      if (!selected) return;
+      const extension = extensionOf(selected.name);
+      const isText = TEXT_UPLOAD_EXTENSIONS.has(extension);
+      const isPdf = extension === "pdf";
+      if (!isText && !isPdf) {
+        setNotice(extensionNotice());
+        resetInput();
+        return;
+      }
+      try {
+        if (isPdf) {
+          if (selected.size > OCR_FILE_LIMITS.maxPdfBytes) {
+            setNotice({
+              tone: "danger",
+              message: "PDFs must be smaller than 25 MB. Try a smaller PDF or paste the text.",
+            });
+            return;
+          }
+          const extraction = await extractPdfText(selected);
+          if (!extraction.text) {
+            setNotice({
+              tone: "warning",
+              message:
+                "No selectable text was found in that PDF — it may be a scanned or image-only document. Privacy Scan reads the text layer only; paste the text or choose a text-based PDF.",
+            });
+            return;
+          }
+          handleTextChange(extraction.text);
+          setNotice(
+            extraction.pagesWithoutText > 0
+              ? {
+                  tone: "warning",
+                  message: `Loaded the PDF locally — ${extraction.pagesWithoutText} of ${extraction.pageCount} page${extraction.pageCount === 1 ? "" : "s"} had no selectable text (likely scanned images) and ${extraction.pagesWithoutText === 1 ? "was" : "were"} skipped.`,
+                }
+              : {
+                  tone: "info",
+                  message: `Loaded ${extraction.pageCount} page${extraction.pageCount === 1 ? "" : "s"} from the PDF locally — text layer only, no OCR, and nothing was uploaded.`,
+                }
+          );
+          return;
+        }
+        const text = await selected.text();
+        if (!text.trim()) {
+          setNotice({
+            tone: "warning",
+            message: "That file appears to contain no text. Choose a non-empty file or paste the text.",
+          });
+          return;
+        }
+        handleTextChange(text);
+        setNotice({
+          tone: "info",
+          message: `Loaded ${selected.name} locally — the file was never uploaded.`,
+        });
+      } catch (error) {
+        setNotice({ tone: "danger", message: describeFileError(error) });
+      } finally {
+        resetInput();
+      }
+    },
+    [handleTextChange]
   );
 
   const handleCopy = useCallback(async () => {
@@ -365,10 +482,35 @@ export function PrivacyScanWorkspace() {
     }
   }, [redactionResult]);
 
+  /** Local text-only PDF export built with pdf-lib in the browser. */
+  const handleDownloadPdf = useCallback(async () => {
+    if (!redactionResult) return;
+    try {
+      const bytes = await buildRedactedPdfBytes(redactionResult.redactedText);
+      // pdf-lib returns a plain Uint8Array; BlobPart typing differs across
+      // TS lib versions, so the view is copied into a fresh ArrayBuffer view.
+      const copy = new Uint8Array(bytes.byteLength);
+      copy.set(bytes);
+      const blob = new Blob([copy], { type: "application/pdf" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = "dpriv-redacted.pdf";
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 0);
+      setPdfState("done");
+    } catch {
+      setPdfState("failed");
+    }
+  }, [redactionResult]);
+
   const handleBackToResults = useCallback(() => {
     setNotice(null);
     setCopyState("idle");
     setDownloadState("idle");
+    setPdfState("idle");
     setStage("results");
   }, []);
 
@@ -514,15 +656,38 @@ export function PrivacyScanWorkspace() {
             <h2 id="input-heading" className="text-[13px] font-semibold text-ink">
               Document text
             </h2>
-            <Button
-              variant="ghost"
-              size="sm"
-              leadingIcon={<X className="size-3.5" aria-hidden="true" />}
-              onClick={handleClearInput}
-              disabled={inputText.length === 0 || stage === "scanning"}
-            >
-              Clear input
-            </Button>
+            <div className="flex items-center gap-2">
+              <input
+                ref={fileInputRef}
+                id="privacy-scan-file"
+                type="file"
+                accept={UPLOAD_ACCEPT}
+                aria-label={UPLOAD_FILE_LABEL}
+                className="sr-only"
+                onChange={(event) => {
+                  void handleFileSelected(event.target.files?.[0]);
+                }}
+              />
+              <Button
+                variant="ghost"
+                size="sm"
+                leadingIcon={<Upload className="size-3.5" aria-hidden="true" />}
+                onClick={() => fileInputRef.current?.click()}
+                disabled={stage === "scanning"}
+                title="Reads the file in this browser and never uploads it"
+              >
+                Upload file
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                leadingIcon={<X className="size-3.5" aria-hidden="true" />}
+                onClick={handleClearInput}
+                disabled={inputText.length === 0 || stage === "scanning"}
+              >
+                Clear input
+              </Button>
+            </div>
           </div>
 
           <div className="p-4">
@@ -716,8 +881,12 @@ export function PrivacyScanWorkspace() {
             result={redactionResult}
             copyState={copyState}
             downloadState={downloadState}
+            pdfState={pdfState}
             onCopy={handleCopy}
             onDownload={handleDownload}
+            onDownloadPdf={() => {
+              void handleDownloadPdf();
+            }}
             onBackToResults={handleBackToResults}
             onScanAgain={handleScanAgain}
             onClear={handleClear}

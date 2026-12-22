@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { PrivacyScanWorkspace } from "@/features/privacy-scan/PrivacyScanWorkspace";
 import type { SensitiveFinding } from "@/lib/privacy-engine";
@@ -416,6 +416,51 @@ describe("Privacy Scan — copy and download controls", () => {
     // Local Blob download only — nothing was sent over the network.
     expect(fetchSpy).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
+  });
+});
+
+describe("Privacy Scan — local file upload", () => {
+  const FILE_INPUT_LABEL = "Choose a .txt, .md, .markdown or .pdf file to read locally";
+
+  function setInputFiles(input: HTMLElement, file: File) {
+    Object.defineProperty(input, "files", { value: [file], configurable: true });
+    fireEvent.change(input);
+  }
+
+  it("rejects unsupported file extensions with a helpful local-only notice", async () => {
+    render(<PrivacyScanWorkspace />);
+    const input = screen.getByLabelText(FILE_INPUT_LABEL);
+    const file = new File(["unused"], "notes.docx", { type: "application/octet-stream" });
+    setInputFiles(input, file);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Unsupported file type");
+    expect(screen.getByLabelText("Document text to scan")).toHaveValue("");
+    expect(engineMocks.scanText).not.toHaveBeenCalled();
+  });
+
+  it("fills the textarea from a .txt file read locally via File.text()", async () => {
+    render(<PrivacyScanWorkspace />);
+    const input = screen.getByLabelText(FILE_INPUT_LABEL);
+    const file = new File(["ignored"], "invoice-notes.txt", { type: "text/plain" });
+    // Pin the read behaviour instead of relying on jsdom Blob support.
+    Object.defineProperty(file, "text", {
+      value: () => Promise.resolve("Invoice notes to redact."),
+      configurable: true,
+      writable: true,
+    });
+    setInputFiles(input, file);
+
+    const textarea = screen.getByLabelText("Document text to scan");
+    await waitFor(() => expect(textarea).toHaveValue("Invoice notes to redact."));
+    expect(screen.getByTestId("char-count")).toHaveTextContent("24 characters");
+    expect(await screen.findByRole("alert")).toHaveTextContent("never uploaded");
+    expect(engineMocks.scanText).not.toHaveBeenCalled();
+  });
+
+  it("accepts the same extension list the affordance advertises", () => {
+    render(<PrivacyScanWorkspace />);
+    const input = screen.getByLabelText(FILE_INPUT_LABEL) as HTMLInputElement;
+    expect(input.getAttribute("accept")).toBe(".txt,.md,.markdown,.pdf");
   });
 });
 

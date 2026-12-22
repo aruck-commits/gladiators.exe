@@ -141,16 +141,20 @@ export function SharedByMeWorkspace() {
       }
       const next = await listSharesCreated();
       setShares(next);
-      const nextTitles: Record<string, string> = {};
-      for (const share of next) {
-        try {
-          const key = await loadOwnerKey(share.id);
-          nextTitles[share.id] = (await decryptJson<{ title: string }>(key, share.encryptedMetadata)).title;
-        } catch {
-          nextTitles[share.id] = "Encrypted shared document";
-        }
-      }
-      setTitles(nextTitles);
+      // Decrypt each share's title in parallel; failures keep the same
+      // per-share placeholder, so behaviour is unchanged.
+      const titleEntries = await Promise.all(
+        next.map(async (share) => {
+          try {
+            const key = await loadOwnerKey(share.id);
+            const title = (await decryptJson<{ title: string }>(key, share.encryptedMetadata)).title;
+            return [share.id, title] as const;
+          } catch {
+            return [share.id, "Encrypted shared document"] as const;
+          }
+        })
+      );
+      setTitles(Object.fromEntries(titleEntries));
     } catch (nextError) {
       setError(nextError instanceof Error ? nextError.message : "Shares could not be loaded.");
     } finally {

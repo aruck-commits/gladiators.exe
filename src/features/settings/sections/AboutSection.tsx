@@ -39,10 +39,10 @@ export function AboutSection() {
     <SettingsSection id="about" title="About DPRIV" description="What this workspace is, what it ships, and what it cannot do.">
       <div className="flex items-center gap-3 px-4 py-3">
         <Image src="/logo-64.png" alt="DPRIV logo" width={44} height={44} className="rounded-lg" />
-        <div>
+        <div className="min-w-0">
           <p className="text-[14px] font-semibold text-ink">{DPRIV_APP_NAME}</p>
-          <p className="text-[12px] text-ink-muted">{DPRIV_APP_TAGLINE}</p>
-          <p className="mt-0.5 text-[12px] text-ink-muted">
+          <p className="text-[12px] text-ink-muted break-words">{DPRIV_APP_TAGLINE}</p>
+          <p className="mt-0.5 text-[12px] text-ink-muted break-words">
             Version {DPRIV_APP_VERSION} · runs locally in your browser
           </p>
         </div>
@@ -59,7 +59,7 @@ export function AboutSection() {
               <span className="shrink-0 rounded border border-line-subtle bg-sidebar-bg px-1.5 py-0.5 text-[10.5px] font-semibold leading-4 text-ink-muted">
                 {feature.milestone}
               </span>
-              <span>{feature.summary}</span>
+              <span className="min-w-0 break-words">{feature.summary}</span>
             </li>
           ))}
         </ul>

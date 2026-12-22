@@ -13,6 +13,7 @@ import {
   type RedactPdfDocument,
   type RedactionProgress,
   type RedactionRegion,
+  type RegionKind,
   type RegionRect,
 } from "@/lib/pdf-redaction";
 import { describeRedactError } from "./errors";
@@ -145,6 +146,12 @@ export function PdfRedactWorkspace() {
     setSelectedIds((current) => current.filter((item) => item !== id));
   }, []);
 
+  const setRegionKind = useCallback((id: string, kind: RegionKind) => {
+    setRegions((current) =>
+      current.map((region) => (region.id === id ? { ...region, kind } : region))
+    );
+  }, []);
+
   const addManualBox = useCallback(
     (rect: RegionRect) => {
       if (!activePageInfo) return;
@@ -152,7 +159,13 @@ export function PdfRedactWorkspace() {
       const id = `p${activePageInfo.pageNumber}-m${manualCounterRef.current}`;
       setRegions((current) => [
         ...current,
-        { ...rect, id, pageNumber: activePageInfo.pageNumber, source: "manual" as const },
+        {
+          ...rect,
+          id,
+          pageNumber: activePageInfo.pageNumber,
+          source: "manual" as const,
+          kind: "text" as const,
+        },
       ]);
       setSelectedIds((current) => [...current, id]);
     },
@@ -445,6 +458,7 @@ export function PdfRedactWorkspace() {
               onToggleInclude={toggleInclude}
               onDelete={deleteRegion}
               onAddManualBox={addManualBox}
+              onSetKind={setRegionKind}
             />
           </div>
         </section>

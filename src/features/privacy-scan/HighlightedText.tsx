@@ -49,13 +49,6 @@ export function HighlightedText({
   const segments = getHighlightedSegments(sourceText, findings);
   const selected = selectedIds ?? [];
 
-  const toggleKeyDown = (findingId: string) => (event: React.KeyboardEvent) => {
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      onFindingToggle?.(findingId);
-    }
-  };
-
   return (
     <div
       data-testid="highlighted-text"

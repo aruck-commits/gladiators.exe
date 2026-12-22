@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { Image as ImageIcon, Plus, TextCursorInput, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import type { RedactionRegion, RegionRect } from "@/lib/pdf-redaction";
+import type { RedactionRegion, RegionKind, RegionRect } from "@/lib/pdf-redaction";
 
 const MIN_BOX_POINTS = 8;
 const DEFAULT_BOX = { x: 12, y: 12, width: 160, height: 60 };
@@ -17,6 +17,7 @@ export interface RegionListProps {
   onToggleInclude: (id: string) => void;
   onDelete: (id: string) => void;
   onAddManualBox: (rect: RegionRect) => void;
+  onSetKind: (id: string, kind: RegionKind) => void;
 }
 
 function clampNumber(value: number, min: number, max: number): number {
@@ -43,6 +44,7 @@ export function RegionList({
   onToggleInclude,
   onDelete,
   onAddManualBox,
+  onSetKind,
 }: RegionListProps) {
   const [draft, setDraft] = useState<RegionRect>(DEFAULT_BOX);
 
@@ -130,31 +132,69 @@ export function RegionList({
           return (
             <li
               key={region.id}
-              className="flex items-center justify-between gap-2 rounded-lg border border-line bg-panel-raised/60 px-2.5 py-2"
+              className="rounded-lg border border-line bg-panel-raised/60 px-2.5 py-2"
             >
-              <label className="flex min-w-0 items-start gap-2">
-                <input
-                  type="checkbox"
-                  checked={included}
-                  onChange={() => onToggleInclude(region.id)}
-                  aria-label={`Include ${label}`}
-                  className="mt-0.5 size-3.5 shrink-0 accent-[var(--primary)]"
-                />
-                <span className="min-w-0 text-[12px] leading-4 text-ink-secondary">
-                  {label}
-                  <span className={`ml-1.5 text-[10.5px] font-semibold uppercase tracking-wide ${included ? "text-accent" : "text-ink-muted"}`}>
-                    {included ? "Will redact" : "Skipped"}
+              <div className="flex items-center justify-between gap-2">
+                <label className="flex min-w-0 flex-1 items-start gap-2">
+                  <input
+                    type="checkbox"
+                    checked={included}
+                    onChange={() => onToggleInclude(region.id)}
+                    aria-label={`Include ${label}`}
+                    className="mt-0.5 size-3.5 shrink-0 accent-[var(--primary)]"
+                  />
+                  <span className="min-w-0 text-[12px] leading-4 text-ink-secondary">
+                    {label}
+                    <span className={`ml-1.5 text-[10.5px] font-semibold uppercase tracking-wide ${included ? "text-accent" : "text-ink-muted"}`}>
+                      {included ? "Will redact" : "Skipped"}
+                    </span>
                   </span>
+                </label>
+                <button
+                  type="button"
+                  onClick={() => onDelete(region.id)}
+                  aria-label={`Delete ${region.source === "detected" ? "detected region" : "drawn box"} on page ${pageNumber}`}
+                  className="flex size-7 shrink-0 items-center justify-center rounded-md border border-transparent text-ink-muted hover:border-danger/30 hover:bg-danger-soft hover:text-danger"
+                >
+                  <Trash2 className="size-3.5" aria-hidden="true" />
+                </button>
+              </div>
+              <div className="mt-1.5 flex items-center gap-1.5 pl-[22px]">
+                <span className="text-[10.5px] font-medium uppercase tracking-[0.08em] text-ink-muted">
+                  Treat as
                 </span>
-              </label>
-              <button
-                type="button"
-                onClick={() => onDelete(region.id)}
-                aria-label={`Delete ${region.source === "detected" ? "detected region" : "drawn box"} on page ${pageNumber}`}
-                className="flex size-7 shrink-0 items-center justify-center rounded-md border border-transparent text-ink-muted hover:border-danger/30 hover:bg-danger-soft hover:text-danger"
-              >
-                <Trash2 className="size-3.5" aria-hidden="true" />
-              </button>
+                {(
+                  [
+                    ["image", "Image", ImageIcon],
+                    ["text", "Text", TextCursorInput],
+                  ] as const
+                ).map(([kind, label, Icon]) => {
+                  const active = region.kind === kind;
+                  return (
+                    <button
+                      key={kind}
+                      type="button"
+                      onClick={() => onSetKind(region.id, kind)}
+                      aria-pressed={active}
+                      title={
+                        kind === "image"
+                          ? "Picture content: the image is blacked out in place and page text stays selectable"
+                          : "Text content: this page is flattened on export (text stops being selectable there)"
+                      }
+                      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10.5px] font-semibold transition-colors ${
+                        active
+                          ? kind === "image"
+                            ? "border-primary/50 bg-primary-soft text-ink"
+                            : "border-accent/50 bg-accent-soft text-ink"
+                          : "border-line bg-panel text-ink-muted hover:text-ink"
+                      }`}
+                    >
+                      <Icon className="size-3" aria-hidden="true" />
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
             </li>
           );
         })}

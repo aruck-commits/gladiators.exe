@@ -1,9 +1,9 @@
 const LIMITATIONS: readonly string[] = [
-  "Output pages are flattened images — text is no longer selectable or searchable.",
+  "Pages where you redact text are flattened to images — text stops being selectable there. Pages with only image redactions keep their text layer.",
+  "Image redaction edits the picture inside the PDF: the selected area is painted solid black in place. If an image cannot be edited precisely (unusual encoding), the whole image object is blacked out; if that also fails, that page is flattened.",
   "Redacted pixels are permanently removed from the output. This cannot be undone.",
-  "Region detection is heuristic — always review every page before exporting.",
+  "Region detection is heuristic — always review every page before exporting. The same image reused on other pages is redacted everywhere it appears.",
   "Very large or encrypted PDFs may fail. Errors are surfaced, not swallowed.",
-  "This does not redact selectable text — use Privacy Scan for text redaction.",
 ];
 
 /** Mandatory honest-limitations section for the PDF image redaction page. */

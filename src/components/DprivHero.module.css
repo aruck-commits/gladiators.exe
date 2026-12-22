@@ -1,21 +1,46 @@
 .hero {
-  --cream: #f2efe8;
-  --black: #111111;
   --orange: #ff3d00;
   --blue: #1717f5;
   --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
     "Liberation Mono", monospace;
 
+  /* Theme-reactive roles. Dark is the default so the landing matches the
+     dark workspace; the light cream look is restored under
+     [data-theme="light"] below. */
+  --hero-paper: #111111;
+  --hero-ink: #f2efe8;
+  /* Hairline base colour. The per-rule alpha ladder of the original cream
+     theme is reproduced with color-mix(): rgba(17,17,17,0.22/0.28/0.5/0.6)
+     become mixes of this base at the same strengths. */
+  --hero-line: #f2efe8;
+  /* "Black chips" (Try DPRIV button) — flip to cream chips on dark. */
+  --hero-chip-bg: #f2efe8;
+  --hero-chip-ink: #111111;
+  --hero-chip-hover: #e9e5dd;
+  /* Paper hover (View Demo button) */
+  --hero-paper-hover: #1f1f1f;
+
   --k: min(1vw, 1.78svh);
   --brand-font: clamp(110px, min(25.5vw, 40svh), 540px);
 
-  background: var(--cream);
-  color: var(--black);
+  background: var(--hero-paper);
+  color: var(--hero-ink);
   width: 100%;
   height: 100svh;
   min-height: 540px;
   position: relative;
   font-family: Arial, Helvetica, sans-serif;
+}
+
+/* Light theme restores the original cream editorial palette exactly. */
+:global([data-theme="light"]) .hero {
+  --hero-paper: #f2efe8;
+  --hero-ink: #111111;
+  --hero-line: #111111;
+  --hero-chip-bg: #111111;
+  --hero-chip-ink: #ffffff;
+  --hero-chip-hover: #000000;
+  --hero-paper-hover: #e9e5dd;
 }
 
 .stage {
@@ -24,9 +49,9 @@
   height: 100%;
   min-height: 0;
   overflow: hidden;
-  background: var(--cream);
+  background: var(--hero-paper);
   isolation: isolate;
-  border-bottom: 1px solid #111;
+  border-bottom: 1px solid var(--hero-line);
 }
 
 /* EDITORIAL RULES AND ACCENTS */
@@ -37,7 +62,7 @@
   left: 0;
   right: 0;
   height: 1px;
-  background: rgba(17, 17, 17, 0.22);
+  background: color-mix(in srgb, var(--hero-line) 22%, transparent);
   z-index: 1;
 }
 
@@ -47,7 +72,7 @@
   bottom: 7%;
   right: 11.4%;
   width: 1px;
-  background: rgba(17, 17, 17, 0.28);
+  background: color-mix(in srgb, var(--hero-line) 28%, transparent);
   z-index: 1;
 }
 
@@ -57,7 +82,7 @@
   top: 53.4%;
   height: 28%;
   width: 1px;
-  background: rgba(17, 17, 17, 0.5);
+  background: color-mix(in srgb, var(--hero-line) 50%, transparent);
   z-index: 2;
 }
 
@@ -68,7 +93,7 @@
   left: 0;
   width: 22px;
   height: 1px;
-  background: rgba(17, 17, 17, 0.5);
+  background: color-mix(in srgb, var(--hero-line) 50%, transparent);
 }
 
 .cornerBlue {
@@ -88,7 +113,7 @@
   font-weight: 200;
   line-height: 1;
   z-index: 7;
-  color: var(--black);
+  color: var(--hero-ink);
 }
 
 .crossOne {
@@ -144,7 +169,7 @@
   line-height: 0.88;
   font-weight: 900;
   letter-spacing: -0.055em;
-  color: var(--black);
+  color: var(--hero-ink);
 }
 
 .highlight {
@@ -187,23 +212,23 @@
 }
 
 .primaryButton {
-  color: #ffffff;
-  background: var(--black);
+  color: var(--hero-chip-ink);
+  background: var(--hero-chip-bg);
 }
 
 .primaryButton:hover {
-  background: #000000;
+  background: var(--hero-chip-hover);
   transform: translateY(-2px);
 }
 
 .secondaryButton {
-  color: var(--black);
-  border: 1px solid var(--black);
-  background: var(--cream);
+  color: var(--hero-ink);
+  border: 1px solid var(--hero-ink);
+  background: var(--hero-paper);
 }
 
 .secondaryButton:hover {
-  background: #e9e5dd;
+  background: var(--hero-paper-hover);
   transform: translateY(-2px);
 }
 
@@ -417,7 +442,7 @@
   right: calc(100% + 12px);
   width: clamp(36px, 4.4vw, 66px);
   height: 1px;
-  background: rgba(17, 17, 17, 0.6);
+  background: color-mix(in srgb, var(--hero-line) 60%, transparent);
 }
 
 /* PRIVACY SCAN EMBLEM */
@@ -473,7 +498,7 @@
   line-height: 0.72;
   letter-spacing: -0.06em;
   white-space: nowrap;
-  color: var(--black);
+  color: var(--hero-ink);
 }
 
 .brandWedge {

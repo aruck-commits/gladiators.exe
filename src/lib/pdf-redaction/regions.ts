@@ -16,7 +16,15 @@
  * No DOM/canvas dependencies: everything here runs in Vitest/jsdom.
  */
 
-import type { ImageOpCodes, PdfOperatorList, RegionRect, ViewportSize } from "./types";
+import type {
+  ImageOpCodes,
+  PaintedImagePlacement,
+  PdfOperatorList,
+  RegionRect,
+  ViewportSize,
+} from "./types";
+
+export type { PaintedImagePlacement };
 
 /** A 6-element PDF transformation matrix [a b c d e f]. */
 export type Matrix6 = [number, number, number, number, number, number];
@@ -146,33 +154,17 @@ export interface RegionDetectionOptions {
   minSize?: number;
 }
 
-/**
- * Extract image bounding boxes from a pdf.js operator list.
- * `(ops, viewport, codes) => Region[]` — pure and jsdom-safe.
- */
-export function extractImageRegions(
+function walkImagePlacements(
   ops: PdfOperatorList,
-  viewport: ViewportSize,
   codes: ImageOpCodes,
-  options: RegionDetectionOptions = {}
-): RegionRect[] {
-  const minSize = options.minSize ?? DEFAULT_MIN_REGION_SIZE;
-  if (
-    !Number.isFinite(viewport.width) ||
-    !Number.isFinite(viewport.height) ||
-    viewport.width <= 0 ||
-    viewport.height <= 0 ||
-    !Array.isArray(ops.fnArray) ||
-    !Array.isArray(ops.argsArray)
-  ) {
-    return [];
-  }
-
+  onPlacement: (placement: PaintedImagePlacement) => void,
+  cap: number
+): void {
   let matrix: Matrix6 = [...IDENTITY_MATRIX] as Matrix6;
   const stack: Matrix6[] = [];
-  const pdfRects: RegionRect[] = [];
+  let count = 0;
 
-  for (let i = 0; i < ops.fnArray.length && pdfRects.length < MAX_REGIONS_PER_PAGE; i += 1) {
+  for (let i = 0; i < ops.fnArray.length && count < cap; i += 1) {
     const fn = ops.fnArray[i];
     const rawArgs = ops.argsArray[i];
     const opArgs: unknown[] = Array.isArray(rawArgs) ? rawArgs : [];
@@ -195,10 +187,46 @@ export function extractImageRegions(
       fn === codes.paintImageXObjectRepeat ||
       fn === codes.paintImageMaskXObject
     ) {
-      const bbox = imageBoundingBox(matrix);
-      if (isUsableRect(bbox)) pdfRects.push(bbox);
+      const inline = fn === codes.paintInlineImageXObject;
+      const rawName = opArgs[0];
+      const name = typeof rawName === "string" ? rawName : null;
+      onPlacement({
+        rect: imageBoundingBox(matrix),
+        name,
+        inline,
+        matrix: [...matrix],
+      });
+      count += 1;
     }
   }
+}
+
+/**
+ * Extract image bounding boxes from a pdf.js operator list.
+ * `(ops, viewport, codes) => Region[]` — pure and jsdom-safe.
+ */
+export function extractImageRegions(
+  ops: PdfOperatorList,
+  viewport: ViewportSize,
+  codes: ImageOpCodes,
+  options: RegionDetectionOptions = {}
+): RegionRect[] {
+  const minSize = options.minSize ?? DEFAULT_MIN_REGION_SIZE;
+  if (
+    !Number.isFinite(viewport.width) ||
+    !Number.isFinite(viewport.height) ||
+    viewport.width <= 0 ||
+    viewport.height <= 0 ||
+    !Array.isArray(ops.fnArray) ||
+    !Array.isArray(ops.argsArray)
+  ) {
+    return [];
+  }
+
+  const pdfRects: RegionRect[] = [];
+  walkImagePlacements(ops, codes, (placement) => {
+    if (isUsableRect(placement.rect)) pdfRects.push(placement.rect);
+  }, MAX_REGIONS_PER_PAGE);
 
   return mergeRects(
     pdfRects
@@ -207,4 +235,91 @@ export function extractImageRegions(
       .filter((rect): rect is RegionRect => rect !== null)
       .filter((rect) => rect.width >= minSize && rect.height >= minSize)
   );
+}
+
+/**
+ * Map a PDF-user-space rect (bottom-left origin) into an image's own pixel
+ * space, for precise (crop-style) blackouts. The image's unit square [0,1]²
+ * maps through `matrix` into PDF space; we invert it, take the rect's corner
+ * bbox in unit space, and round OUTWARD in pixels so no sliver of the
+ * original pixels remains inside the redaction.
+ * Returns null when the matrix is degenerate or the rect falls entirely
+ * outside the image.
+ */
+export function mapPdfRectToImagePixels(
+  rect: RegionRect,
+  matrix: readonly number[],
+  imageWidth: number,
+  imageHeight: number
+): RegionRect | null {
+  if (!Number.isFinite(imageWidth) || !Number.isFinite(imageHeight) || imageWidth < 1 || imageHeight < 1) {
+    return null;
+  }
+  if (matrix.length !== 6 || matrix.some((value) => !Number.isFinite(value))) {
+    return null;
+  }
+  const [a, b, c, d, e, f] = matrix;
+  const det = a * d - b * c;
+  if (!Number.isFinite(det) || Math.abs(det) < 1e-12) return null;
+  const invert = (x: number, y: number): { u: number; v: number } => {
+    const dx = x - e;
+    const dy = y - f;
+    return { u: (d * dx - c * dy) / det, v: (-b * dx + a * dy) / det };
+  };
+
+  const corners: Array<[number, number]> = [
+    [rect.x, rect.y],
+    [rect.x + rect.width, rect.y],
+    [rect.x, rect.y + rect.height],
+    [rect.x + rect.width, rect.y + rect.height],
+  ];
+  const us: number[] = [];
+  const vs: number[] = [];
+  for (const [x, y] of corners) {
+    const { u, v } = invert(x, y);
+    us.push(u);
+    vs.push(v);
+  }
+  const u0 = Math.min(...us);
+  const u1 = Math.max(...us);
+  const v0 = Math.min(...vs);
+  const v1 = Math.max(...vs);
+
+  // Image row 0 is the TOP of the image, which corresponds to v = 1.
+  const px0 = Math.max(0, Math.floor(u0 * imageWidth));
+  const px1 = Math.min(imageWidth, Math.ceil(u1 * imageWidth));
+  const py0 = Math.max(0, Math.floor((1 - v1) * imageHeight));
+  const py1 = Math.min(imageHeight, Math.ceil((1 - v0) * imageHeight));
+  const width = px1 - px0;
+  const height = py1 - py0;
+  if (width <= 0 || height <= 0) return null;
+  return { x: px0, y: py0, width, height };
+}
+/**
+ * Per-paint-op image placements with their XObject names, for mapping
+ * selected regions back to the image objects that must be replaced. Unmerged
+ * and unclipped except to the viewport; pure and jsdom-safe.
+ */
+export function collectPaintedImageObjects(
+  ops: PdfOperatorList,
+  viewport: ViewportSize,
+  codes: ImageOpCodes
+): PaintedImagePlacement[] {
+  if (
+    !Number.isFinite(viewport.width) ||
+    !Number.isFinite(viewport.height) ||
+    viewport.width <= 0 ||
+    viewport.height <= 0 ||
+    !Array.isArray(ops.fnArray) ||
+    !Array.isArray(ops.argsArray)
+  ) {
+    return [];
+  }
+  const placements: PaintedImagePlacement[] = [];
+  walkImagePlacements(ops, codes, (placement) => {
+    if (!isUsableRect(placement.rect)) return;
+    const clamped = clampToViewport(placement.rect, viewport);
+    if (clamped) placements.push({ ...placement, rect: clamped });
+  }, MAX_REGIONS_PER_PAGE * 4);
+  return placements;
 }

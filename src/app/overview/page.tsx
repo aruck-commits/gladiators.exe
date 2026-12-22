@@ -6,7 +6,6 @@ import {
   LockKeyhole,
   ScanLine,
   ScanSearch,
-  Search,
   Share2,
   ShieldCheck,
 } from "lucide-react";
@@ -15,14 +14,6 @@ import { FolderGlyph } from "@/components/ui/FolderGlyph";
 import { HeroRedactionDemo } from "@/components/ui/HeroRedactionDemo";
 import { InlineNotice } from "@/components/ui/InlineNotice";
 import { VaultProtectionStack } from "@/components/ui/VaultProtectionStack";
-
-const quickNav = [
-  { label: "Overview", href: "/overview", active: true },
-  { label: "Documents", href: "/documents", active: false },
-  { label: "Scan", href: "/privacy-scan", active: false },
-  { label: "Vault", href: "/vault", active: false },
-  { label: "Share", href: "/sharing", active: false },
-];
 
 const steps = [
   {
@@ -79,7 +70,7 @@ export default function OverviewPage() {
 
         <div className="relative px-6 pb-10 pt-6 sm:px-10 sm:pb-12 sm:pt-8 lg:px-14">
           {/* Headline + supporting copy */}
-          <div className="mt-10 grid items-end gap-7 sm:mt-12 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:gap-10">
+          <div className="mt-10 grid items-center gap-7 sm:mt-12 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:gap-10">
             <div className="lg:pl-10">
               <h1
                 id="overview-hero-heading"

@@ -70,6 +70,7 @@ export function DocumentsWorkspace() {
       return "list";
     }
   });
+  const firstLoad = useRef(true);
   const [folderFilter, setFolderFilter] = useState<FolderFilter>("all");
   const [fileType, setFileType] = useState<"ALL" | DocumentFileType>("ALL");
   const [dateFilter, setDateFilter] = useState("all");
@@ -117,9 +118,13 @@ export function DocumentsWorkspace() {
   }, [dateFilter, fileType, folderFilter, search, service]);
 
   useEffect(() => {
+    // The first load runs immediately; later reloads (search typing, filters)
+    // are debounced so each keystroke does not re-read the whole library.
+    const delay = firstLoad.current ? 0 : 250;
+    firstLoad.current = false;
     const timer = window.setTimeout(() => {
       void load();
-    }, 0);
+    }, delay);
     return () => window.clearTimeout(timer);
   }, [load]);
 

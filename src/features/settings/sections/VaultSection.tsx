@@ -255,9 +255,9 @@ export function VaultSection() {
               <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-warning/35 bg-warning/15 text-warning">
                 <KeyRound className="size-4" aria-hidden="true" />
               </span>
-              <div>
+              <div className="min-w-0">
                 <p className="text-[13px] font-semibold text-ink">New recovery key (shown once)</p>
-                <p className="mt-0.5 text-[12px] leading-5 text-ink-secondary">
+                <p className="mt-0.5 text-[12px] leading-5 text-ink-secondary break-words">
                   DPRIV never stores the raw key. Save it outside this device; the previous key no
                   longer works.
                 </p>

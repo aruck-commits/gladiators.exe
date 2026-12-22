@@ -18,7 +18,7 @@ const engineMocks = vi.hoisted(() => ({
 
 vi.mock("@/lib/pdf-redaction", () => engineMocks);
 
-const REGION_1 = { id: "p1-r0", pageNumber: 1, x: 100, y: 200, width: 300, height: 150, source: "detected" as const };
+const REGION_1 = { id: "p1-r0", pageNumber: 1, x: 100, y: 200, width: 300, height: 150, source: "detected" as const, kind: "image" as const };
 
 const FAKE_DOC: RedactPdfDocument = {
   fileName: "scan-report.pdf",
@@ -30,9 +30,24 @@ const FAKE_DOC: RedactPdfDocument = {
       height: 792,
       thumbnailUrl: "data:image/jpeg;base64,AAAA",
       regions: [REGION_1],
+      imageXObjectNames: ["Im1"],
+      imagePlacements: [
+        { rect: REGION_1, name: "Im1", inline: false, matrix: [1, 0, 0, 1, 0, 0] },
+      ],
+      hasInlineImages: false,
     },
-    { pageNumber: 2, width: 612, height: 792, thumbnailUrl: null, regions: [] },
+    {
+      pageNumber: 2,
+      width: 612,
+      height: 792,
+      thumbnailUrl: null,
+      regions: [],
+      imageXObjectNames: [],
+      imagePlacements: [],
+      hasInlineImages: false,
+    },
   ],
+  originalBytes: new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d]),
   // A source that cannot render in jsdom exercises the honest preview fallback.
   source: {
     numPages: 2,
@@ -85,11 +100,11 @@ describe("PdfRedactWorkspace — empty state", () => {
     expect(screen.getByText("≤ 30 pages")).toBeInTheDocument();
 
     const panel = screen.getByRole("region", { name: "Known limitations" });
-    expect(within(panel).getByText(/flattened images/)).toBeInTheDocument();
+    expect(within(panel).getByText(/flattened to images/)).toBeInTheDocument();
     expect(within(panel).getByText(/permanently removed/)).toBeInTheDocument();
     expect(within(panel).getByText(/heuristic/)).toBeInTheDocument();
     expect(within(panel).getByText(/encrypted PDFs may fail/)).toBeInTheDocument();
-    expect(within(panel).getByText(/does not redact selectable text/)).toBeInTheDocument();
+    expect(within(panel).getByText(/keep their text layer/)).toBeInTheDocument();
   });
 });
 

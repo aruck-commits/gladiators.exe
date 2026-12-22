@@ -2,11 +2,12 @@ import {
   ArrowLeft,
   Copy,
   Download,
+  FileDown,
   RefreshCw,
   ScanSearch,
   Trash2,
 } from "lucide-react";
-import type { RedactionResult } from "@/lib/privacy-engine";
+import type { FindingCategory, RedactionResult } from "@/lib/privacy-engine";
 import { Button } from "@/components/ui/Button";
 import { InlineNotice } from "@/components/ui/InlineNotice";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -18,8 +19,10 @@ export interface RedactedOutputProps {
   result: RedactionResult;
   copyState: TransferState;
   downloadState: TransferState;
+  pdfState: TransferState;
   onCopy: () => void;
   onDownload: () => void;
+  onDownloadPdf: () => void;
   onBackToResults: () => void;
   onScanAgain: () => void;
   onClear: () => void;
@@ -27,20 +30,36 @@ export interface RedactedOutputProps {
 
 function countByCategory(
   findings: RedactionResult["redactedFindings"],
-  category: "EMAIL" | "PHONE"
+  category: FindingCategory
 ): number {
   return findings.filter((finding) => finding.category === category).length;
 }
 
-/** Final output stage: redacted text, original/redacted comparison,
- *  redacted vs remaining counts, copy and local .txt download. */
+/** Per-category counts of the values that were actually redacted,
+ *  aggregated from the engine result — no duplicated detection logic. */
+function redactedCategorySummary(
+  findings: RedactionResult["redactedFindings"]
+): Array<{ category: FindingCategory; count: number }> {
+  const counts = new Map<FindingCategory, number>();
+  for (const finding of findings) {
+    counts.set(finding.category, (counts.get(finding.category) ?? 0) + 1);
+  }
+  return [...counts.entries()]
+    .map(([category, count]) => ({ category, count }))
+    .sort((a, b) => b.count - a.count || a.category.localeCompare(b.category));
+}
+
+/** Final output stage: redaction summary, redacted text, original/redacted
+ *  comparison, redacted vs remaining counts, copy and local .txt/.pdf download. */
 export function RedactedOutput({
   originalText,
   result,
   copyState,
   downloadState,
+  pdfState,
   onCopy,
   onDownload,
+  onDownloadPdf,
   onBackToResults,
   onScanAgain,
   onClear,
@@ -51,6 +70,7 @@ export function RedactedOutput({
   const redactedPhones = countByCategory(result.redactedFindings, "PHONE");
   const remainingEmails = countByCategory(result.remainingFindings, "EMAIL");
   const remainingPhones = countByCategory(result.remainingFindings, "PHONE");
+  const summary = redactedCategorySummary(result.redactedFindings);
 
   return (
     <div className="space-y-4">
@@ -105,6 +125,47 @@ export function RedactedOutput({
           {redactedPhones} redacted · {remainingPhones} remaining
         </span>
       </div>
+
+      <section
+        className="rounded-xl border border-line bg-panel px-3.5 py-3"
+        data-testid="redaction-summary"
+        aria-labelledby="redaction-summary-heading"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 id="redaction-summary-heading" className="text-[12px] font-semibold text-ink">
+            Redaction summary
+          </h3>
+          <span className="text-[11.5px] text-ink-muted">
+            Replacement label: <code className="font-mono text-success">{result.replacement}</code>
+          </span>
+        </div>
+        {summary.length > 0 ? (
+          <>
+            <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Values redacted per category">
+              {summary.map((entry) => (
+                <li
+                  key={entry.category}
+                  className="inline-flex items-center gap-1 rounded-full border border-line bg-panel-raised/60 px-2.5 py-0.5 text-[11.5px] text-ink-secondary"
+                >
+                  {entry.category}
+                  <span className="font-semibold tabular-nums text-ink">{entry.count}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 text-[11px] leading-4 text-ink-muted">
+              {redactedCount} value{redactedCount === 1 ? "" : "s"} replaced across{" "}
+              {summary.length} categor{summary.length === 1 ? "y" : "ies"}.{" "}
+              {remainingCount > 0
+                ? `${remainingCount} finding${remainingCount === 1 ? "" : "s"} you did not select remain in the text.`
+                : "No selected values remain in the output."}
+            </p>
+          </>
+        ) : (
+          <p className="mt-2 text-[11.5px] leading-4 text-ink-muted">
+            No values were replaced — nothing was redacted from the text.
+          </p>
+        )}
+      </section>
 
       {result.verification?.verified === false && (
         <InlineNotice tone="warning">
@@ -172,9 +233,17 @@ export function RedactedOutput({
         >
           Download .txt
         </Button>
+        <Button
+          variant="secondary"
+          leadingIcon={<FileDown className="size-4" aria-hidden="true" />}
+          onClick={onDownloadPdf}
+          title="Generates a text-only PDF locally — not a raster of any original file"
+        >
+          Download PDF
+        </Button>
         <span className="ml-auto inline-flex items-center gap-1.5 text-[12px] text-ink-muted">
           <ScanSearch className="size-3.5" aria-hidden="true" />
-          Download stays on this device — the file is never uploaded.
+          Downloads stay on this device — the file is never uploaded.
         </span>
       </div>
 
@@ -197,6 +266,17 @@ export function RedactedOutput({
         {downloadState === "failed" && (
           <InlineNotice tone="danger" role="alert">
             Could not create the download file. Try again or copy the text instead.
+          </InlineNotice>
+        )}
+        {pdfState === "done" && (
+          <InlineNotice tone="success" role="status">
+            Downloaded dpriv-redacted.pdf (text-only PDF, saved locally). It is a plain-text
+            rendering of the redacted text — not a raster of any original file.
+          </InlineNotice>
+        )}
+        {pdfState === "failed" && (
+          <InlineNotice tone="danger" role="alert">
+            Could not generate the PDF. Try again or use Download .txt instead.
           </InlineNotice>
         )}
       </div>

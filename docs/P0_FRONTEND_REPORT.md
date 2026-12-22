@@ -201,3 +201,35 @@ route handlers, no network calls, no analytics, no console logging of content. P
 ---
 
 **Stopped at P0 gate; no P1 features implemented.**
+
+## 11. Problem Statement 5 coverage
+
+Core mandatory scope — **complete**: text scan of pasted input with exact-offset
+highlighting (names/addresses/IDs/emails/phones via the engine's detectors, incl.
+`[EMAIL]`-style replacement labels), per-finding selection, real text replacement,
+review disclaimers, copy / `.txt` download of the redacted text.
+
+Optional enhancements now implemented (all local, nothing uploaded):
+
+- ✅ **File upload for the scan input** — `.txt`/`.md`/`.markdown` via `File.text()`,
+  `.pdf` via the shared pdf.js text extractor (`extractPdfText` in
+  `src/lib/ocr/pdf-extractor.ts`, reusing one loader and the OCR file limits: ≤ 25 MB,
+  ≤ 30 pages). Scanned/image-only PDFs honestly yield "no selectable text"; partial
+  text layers report skipped pages; unsupported extensions get a helpful notice.
+- ✅ **PDF output** — "Download PDF" builds a clean text-only PDF client-side with
+  pdf-lib (`src/features/privacy-scan/pdf-export.ts`): A4, Helvetica, wrapped lines
+  (≤ 72 chars), ~54 lines/page, `[REDACTED]` kept verbatim, fixed title
+  "Redacted document", `dpriv-redacted.pdf`. Text-only by design — characters outside
+  Windows-1252 render as `?`; it is not a raster of any original file.
+- ✅ **Summary report** — "Redaction summary" block in the output stage: per-category
+  counts aggregated from `RedactionResult.redactedFindings`, total replacements and
+  the replacement label used. Real counts only, no invented data.
+- ✅ **Custom keywords** (exact-phrase rules), **[EMAIL]-style formats**
+  (engine replacement labels), **multiple documents** (repeat scans/uploads in one
+  session) — already covered by the engine/UI contract.
+
+Still optional / not implemented: **NER-grade NLP detection** (beyond the engine's
+regex + lightweight context heuristics), OCR of image-only PDFs in Privacy Scan
+(that belongs to Scan & Digitize), and original-layout PDF redaction
+(`src/lib/pdf-redaction/**` is a separate workstream). Detection remains a
+non-exhaustive first pass; user review is still required.

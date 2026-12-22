@@ -5,7 +5,11 @@
 
 import { OCR_FILE_LIMITS } from "@/lib/ocr";
 import { renderPageThumbnail } from "./canvas-io";
-import { extractImageRegions } from "./regions";
+import {
+  collectPaintedImageObjects,
+  extractImageRegions,
+  toViewportRect,
+} from "./regions";
 import { PDFJS_IMAGE_OP_CODES } from "./pdfjs-ops";
 import {
   RedactPdfError,
@@ -50,7 +54,7 @@ async function checkPdfHeader(file: Blob): Promise<void> {
   }
 }
 
-async function loadPdfDocument(file: File): Promise<RasterizablePdf> {
+async function loadPdfFromBytes(bytes: Uint8Array, fileName: string): Promise<RasterizablePdf> {
   if (typeof window === "undefined" || typeof document === "undefined") {
     throw new RedactPdfError("NOT_IN_BROWSER", "PDF redaction runs entirely in the browser.");
   }
@@ -60,7 +64,7 @@ async function loadPdfDocument(file: File): Promise<RasterizablePdf> {
     import.meta.url
   ).toString();
   try {
-    const doc = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
+    const doc = await pdfjs.getDocument({ data: bytes.slice() }).promise;
     return doc as unknown as RasterizablePdf;
   } catch (error) {
     const errorName = error instanceof Error ? error.name : "";
@@ -72,10 +76,13 @@ async function loadPdfDocument(file: File): Promise<RasterizablePdf> {
     }
     throw new RedactPdfError(
       "PDF_INVALID",
-      `The PDF could not be opened: ${error instanceof Error ? error.message : "unknown error"}`
+      `"${fileName}" could not be opened: ${error instanceof Error ? error.message : "unknown error"}`
     );
   }
 }
+
+/** Names of image XObjects painted on a page, plus whether inline images exist. */
+
 
 /**
  * Open a PDF locally: validate, load with pdf.js, and derive auto-suggested
@@ -88,7 +95,8 @@ export async function openRedactPdf(
 ): Promise<RedactPdfDocument> {
   checkPdfFileBasics(file);
   await checkPdfHeader(file);
-  const pdf = await loadPdfDocument(file);
+  const originalBytes = new Uint8Array(await file.arrayBuffer());
+  const pdf = await loadPdfFromBytes(originalBytes, file.name);
   const { signal, onProgress } = options;
 
   try {
@@ -121,17 +129,26 @@ export async function openRedactPdf(
         throw new RedactPdfError("PDF_INVALID", "This PDF page does not expose a readable operator list.");
       }
       const ops = await page.getOperatorList();
-      const rects = extractImageRegions(
-        { fnArray: ops.fnArray, argsArray: ops.argsArray },
-        viewport,
-        PDFJS_IMAGE_OP_CODES
-      );
+      const opList = { fnArray: ops.fnArray, argsArray: ops.argsArray };
+      const rects = extractImageRegions(opList, viewport, PDFJS_IMAGE_OP_CODES);
       const regions: RedactionRegion[] = rects.map((rect, index) => ({
         ...rect,
         id: `p${pageNumber}-r${index}`,
         pageNumber,
         source: "detected" as const,
+        kind: "image" as const,
       }));
+      // Per-paint-op placements, converted to viewport space so selected
+      // regions can be mapped back to the image objects they cover.
+      const imagePlacements = collectPaintedImageObjects(opList, viewport, PDFJS_IMAGE_OP_CODES)
+        .map((placement) => ({ ...placement, rect: toViewportRect(placement.rect, viewport) }));
+      const names: string[] = [];
+      for (const placement of imagePlacements) {
+        if (!placement.inline && placement.name && !names.includes(placement.name)) {
+          names.push(placement.name);
+        }
+      }
+      const hasInlineImages = imagePlacements.some((placement) => placement.inline);
       const thumbnailUrl = await renderPageThumbnail(page).catch(() => null);
       pages.push({
         pageNumber,
@@ -139,11 +156,14 @@ export async function openRedactPdf(
         height: viewport.height,
         thumbnailUrl,
         regions,
+        imageXObjectNames: names,
+        imagePlacements,
+        hasInlineImages,
       });
     }
 
     onProgress?.({ phase: "complete", current: total, total, message: "PDF ready for region review." });
-    return { fileName: file.name, pageCount: total, pages, source: pdf };
+    return { fileName: file.name, pageCount: total, pages, source: pdf, originalBytes };
   } catch (error) {
     try {
       await pdf.cleanup?.();
